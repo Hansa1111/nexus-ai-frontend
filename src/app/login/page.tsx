@@ -131,7 +131,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alex@company.com"
-                  className="linear-input pl-10"
+                  className="linear-input pl-11"
                 />
               </div>
             </div>
@@ -153,7 +153,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="linear-input pl-10 pr-10"
+                  className="linear-input pl-11 pr-10"
                 />
                 <button
                   type="button"

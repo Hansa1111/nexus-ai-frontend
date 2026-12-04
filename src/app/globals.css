@@ -32,7 +32,7 @@
   }
 }
 
-@layer utilities {
+@layer components {
   .glass-panel {
     @apply bg-white/80 dark:bg-[#18181B]/75 backdrop-blur-xl border border-zinc-200/80 dark:border-[#27272A];
   }

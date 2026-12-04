@@ -144,7 +144,7 @@ export default function RegisterPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Alex Rivera"
-                  className="linear-input pl-10"
+                  className="linear-input pl-11"
                 />
               </div>
             </div>
@@ -166,7 +166,7 @@ export default function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alex@company.com"
-                  className="linear-input pl-10"
+                  className="linear-input pl-11"
                 />
               </div>
             </div>
@@ -193,7 +193,7 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Create a strong password"
-                  className="linear-input pl-10 pr-10"
+                  className="linear-input pl-11 pr-10"
                 />
                 <button
                   type="button"

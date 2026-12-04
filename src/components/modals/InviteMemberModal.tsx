@@ -133,7 +133,7 @@ export function InviteMemberModal({ open, onClose }: InviteMemberModalProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="teammate@company.com"
-                    className="linear-input pl-10"
+                    className="linear-input pl-11"
                   />
                 </div>
               </div>
@@ -152,7 +152,7 @@ export function InviteMemberModal({ open, onClose }: InviteMemberModalProps) {
                     value={role}
                     onChange={(e) => setRole(e.target.value as WorkspaceRole)}
                     disabled={!isAdmin}
-                    className="linear-input pl-10 disabled:cursor-not-allowed disabled:opacity-75"
+                    className="linear-input pl-11 disabled:cursor-not-allowed disabled:opacity-75"
                   >
                     <option value="MEMBER">MEMBER — Create & manage tasks</option>
                     {isAdmin && (
