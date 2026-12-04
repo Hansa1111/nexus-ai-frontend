@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-canvas: #fafafa;
+    --bg-surface: #ffffff;
+    --border-hairline: #e4e4e7;
+    --accent-primary: #6366f1;
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg-canvas: #09090b;
+    --bg-surface: #18181b;
+    --border-hairline: #27272a;
+    --accent-primary: #6366f1;
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    height: 100%;
+    background-color: var(--bg-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: var(--border-hairline);
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-white/80 dark:bg-[#18181B]/75 backdrop-blur-xl border border-zinc-200/80 dark:border-[#27272A];
+  }
+
+  .linear-card {
+    @apply bg-white dark:bg-[#18181B] border border-zinc-200 dark:border-[#27272A] rounded-xl;
+  }
+
+  .linear-input {
+    @apply w-full rounded-lg border border-zinc-200 dark:border-[#27272A] bg-zinc-50/80 dark:bg-[#09090B]/80 px-3.5 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 transition-colors focus:outline-none focus:border-[#6366F1] focus:ring-2 focus:ring-[#6366F1]/25;
+  }
+}
+
+/* Crisp Linear-style subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.32);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(113, 113, 122, 0.55);
+}
+
