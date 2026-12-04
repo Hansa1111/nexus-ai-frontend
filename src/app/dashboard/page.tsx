@@ -2,30 +2,16 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import {
-  Activity,
-  BarChart3,
-  FolderPlus,
-  Loader2,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { FolderPlus, Loader2 } from "lucide-react";
+import { AiCoPilotView } from "@/components/ai/AiCoPilotView";
+import { AnalyticsView } from "@/components/analytics/AnalyticsView";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
-import { Avatar } from "@/components/ui/Avatar";
-import { formatActionLabel, formatRelativeTime } from "@/lib/utils";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 export default function DashboardPage() {
-  const {
-    workspaces,
-    activeWorkspace,
-    activeBoard,
-    members,
-    activityLogs,
-    activeTab,
-    isLoadingWorkspaces,
-  } = useWorkspaceStore();
+  const { workspaces, activeWorkspace, activeTab, isLoadingWorkspaces } =
+    useWorkspaceStore();
 
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -98,70 +84,11 @@ export default function DashboardPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
-        className="mx-auto max-w-5xl space-y-6"
       >
-        <div className="linear-card relative overflow-hidden p-6">
-          <div className="pointer-events-none absolute inset-0 bg-radial-indigo opacity-60" />
-          <div className="relative flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#6366F1]/15 ring-1 ring-[#6366F1]/40 shadow-glow">
-              <Sparkles className="h-5 w-5 text-[#6366F1]" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
-                NexusAI Co-Pilot
-              </h2>
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                Connected to <span className="font-mono text-xs">/api/ai/*</span>{" "}
-                for meeting-notes task extraction, bulk board creation, and team
-                burnout radar insights in{" "}
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                  {activeWorkspace.name}
-                </span>
-                .
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="linear-card p-5">
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Meeting Notes → Structured Tasks
-              </h3>
-              <span className="rounded-md bg-[#6366F1]/15 px-2 py-0.5 font-mono text-[10px] text-[#6366F1]">
-                POST /ai/parse-notes
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Paste raw standup or architecture meeting notes to extract
-              prioritized tasks, time estimates, assignee matches, and
-              dependency links.
-            </p>
-          </div>
-
-          <div className="linear-card p-5">
-            <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Burnout Radar & Bottlenecks
-              </h3>
-              <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-500">
-                GET /ai/burnout-radar
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Detect overloaded teammates, blocked dependency chains, and
-              generate 1-click task reassignment proposals powered by Gemini.
-            </p>
-          </div>
-        </div>
+        <AiCoPilotView />
       </motion.div>
     );
   }
-
-  // Analytics & Activity Tab
-  const totalTasks =
-    activeBoard?.columns.reduce((sum, col) => sum + col.tasks.length, 0) ?? 0;
 
   return (
     <motion.div
@@ -169,91 +96,8 @@ export default function DashboardPage() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18 }}
-      className="mx-auto max-w-5xl space-y-6"
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="linear-card p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Workspace Members</span>
-            <Users className="h-4 w-4 text-[#6366F1]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {members.length}
-          </p>
-        </div>
-
-        <div className="linear-card p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Active Board Tasks</span>
-            <BarChart3 className="h-4 w-4 text-[#6366F1]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {totalTasks}
-          </p>
-        </div>
-
-        <div className="linear-card p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Recent Events</span>
-            <Activity className="h-4 w-4 text-[#6366F1]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {activityLogs.length}
-          </p>
-        </div>
-      </div>
-
-      {/* Live Activity Feed */}
-      <div className="linear-card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-[#27272A]">
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#6366F1]" />
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Live Workspace Activity
-            </h3>
-          </div>
-          <span className="font-mono text-[10px] text-zinc-400">
-            Real-time via Socket.io
-          </span>
-        </div>
-
-        <div className="divide-y divide-zinc-100 dark:divide-[#27272A]/80">
-          {activityLogs.length === 0 ? (
-            <div className="px-5 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
-              No activity recorded yet.
-            </div>
-          ) : (
-            activityLogs.map((log) => (
-              <div
-                key={log.id}
-                className="flex items-center justify-between gap-4 px-5 py-3 text-xs"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar
-                    name={log.user.name}
-                    avatarUrl={log.user.avatarUrl}
-                    size="xs"
-                  />
-                  <p className="truncate text-zinc-700 dark:text-zinc-300">
-                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                      {log.user.name}
-                    </span>{" "}
-                    <span className="text-zinc-500 dark:text-zinc-400">
-                      {formatActionLabel(log.action).toLowerCase()}
-                    </span>{" "}
-                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                      {log.entityTitle}
-                    </span>
-                  </p>
-                </div>
-                <span className="shrink-0 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
-                  {formatRelativeTime(log.createdAt)}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+      <AnalyticsView />
     </motion.div>
   );
 }

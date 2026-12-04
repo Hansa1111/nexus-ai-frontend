@@ -117,3 +117,117 @@ export interface ApiErrorResponse {
   };
 }
 
+// AI Co-Pilot Types
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export interface ParsedAiTask {
+  title: string;
+  description: string;
+  priority: TaskPriority;
+  estimatedHours: number;
+  suggestedAssigneeId: string | null;
+  suggestedAssignee?: {
+    id: string;
+    name: string;
+    role: WorkspaceRole;
+  } | null;
+  dependsOnIndex: number | null;
+}
+
+export interface OverloadedMember {
+  userId: string;
+  name: string;
+  riskLevel: RiskLevel;
+  totalEstimatedHours: number;
+  highUrgentCount: number;
+  overdueCount: number;
+  reason: string;
+}
+
+export interface BurnoutBottleneck {
+  taskId: string;
+  taskTitle: string;
+  severity: RiskLevel;
+  blockedTaskCount: number;
+  reason: string;
+}
+
+export interface ReassignmentSuggestion {
+  taskId: string;
+  taskTitle: string;
+  fromUserId: string | null;
+  toUserId: string;
+  reason: string;
+}
+
+export interface BurnoutMemberMetric {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  role: WorkspaceRole;
+  activeTaskCount: number;
+  totalEstimatedHours: number;
+  highUrgentCount: number;
+  overdueCount: number;
+  blockedTaskCount: number;
+}
+
+export interface BurnoutRadarReport {
+  workspaceId: string;
+  generatedAt: string;
+  summary: string;
+  overloadedMembers: OverloadedMember[];
+  bottlenecks: BurnoutBottleneck[];
+  suggestions: ReassignmentSuggestion[];
+  memberMetrics: BurnoutMemberMetric[];
+}
+
+// Workspace Analytics Types
+export interface StatusCountMetric {
+  status: string;
+  count: number;
+}
+
+export interface PriorityCountMetric {
+  priority: TaskPriority;
+  count: number;
+}
+
+export interface MemberWorkloadMetric {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  totalTasks: number;
+  completedTasks: number;
+  totalEstimatedHours: number;
+}
+
+export interface OverdueTaskItem {
+  id: string;
+  title: string;
+  priority: TaskPriority;
+  estimatedHours: number;
+  dueDate: string;
+  columnId: string;
+  columnTitle: string;
+  boardId: string;
+  boardTitle: string;
+  assignee: Pick<User, "id" | "name" | "email" | "avatarUrl"> | null;
+}
+
+export interface WorkspaceAnalyticsData {
+  workspaceId: string;
+  summary: {
+    totalTasks: number;
+    completedTasks: number;
+    activeTasks: number;
+    overdueCount: number;
+    completionRate: number;
+  };
+  tasksByStatus: StatusCountMetric[];
+  tasksByPriority: PriorityCountMetric[];
+  memberWorkload: MemberWorkloadMetric[];
+  overdueTasks: OverdueTaskItem[];
+}
+
+
