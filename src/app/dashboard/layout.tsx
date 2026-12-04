@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Sparkles, UserPlus, Wifi, WifiOff } from "lucide-react";
 import { toast } from "sonner";
@@ -8,16 +8,9 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
 import { InviteMemberModal } from "@/components/modals/InviteMemberModal";
 import { RoleBadge } from "@/components/ui/Badge";
-import {
-  connectSocket,
-  disconnectSocket,
-  joinWorkspaceRoom,
-  leaveWorkspaceRoom,
-  SOCKET_EVENTS,
-} from "@/lib/socket";
+import { useWorkspaceSocket } from "@/hooks/useWorkspaceSocket";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
-import type { ActivityLog, Column, Task } from "@/types";
 
 export default function DashboardLayout({
   children,
@@ -26,25 +19,14 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const { token, isHydrated, fetchMe } = useAuthStore();
-  const {
-    activeWorkspace,
-    activeBoard,
-    activeTab,
-    fetchWorkspaces,
-    handleTaskCreated,
-    handleTaskUpdated,
-    handleTaskDeleted,
-    handleColumnUpdated,
-    handleBoardRefreshed,
-    handleActivityCreated,
-  } = useWorkspaceStore();
+  const { activeWorkspace, activeBoard, activeTab, fetchWorkspaces } =
+    useWorkspaceStore();
+
+  const { isConnected: socketConnected } = useWorkspaceSocket();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
-  const [socketConnected, setSocketConnected] = useState(false);
-
-  const joinedWorkspaceRef = useRef<string | null>(null);
 
   // Protect /dashboard routes
   useEffect(() => {
@@ -78,96 +60,6 @@ export default function DashboardLayout({
       cancelled = true;
     };
   }, [isHydrated, token, fetchMe, fetchWorkspaces]);
-
-  // Connect authenticated Socket.io client & wire real-time workspace listeners
-  useEffect(() => {
-    if (!isHydrated || !token) return;
-
-    const socket = connectSocket(token);
-
-    const onConnect = () => {
-      setSocketConnected(true);
-      const currentWsId = useWorkspaceStore.getState().activeWorkspace?.id;
-      if (currentWsId) {
-        joinWorkspaceRoom(currentWsId);
-        joinedWorkspaceRef.current = currentWsId;
-      }
-    };
-
-    const onDisconnect = () => setSocketConnected(false);
-
-    const onTaskCreated = (payload: { boardId: string; task: Task }) =>
-      handleTaskCreated(payload);
-    const onTaskUpdated = (payload: {
-      boardId: string;
-      previousColumnId?: string;
-      task: Task;
-    }) => handleTaskUpdated(payload);
-    const onTaskDeleted = (payload: {
-      boardId: string;
-      columnId: string;
-      taskId: string;
-    }) => handleTaskDeleted(payload);
-    const onColumnUpdated = (payload: {
-      action: string;
-      boardId: string;
-      column: Column;
-    }) => handleColumnUpdated(payload);
-    const onBoardRefreshed = (payload: { boardId: string }) =>
-      handleBoardRefreshed(payload);
-    const onActivityCreated = (activity: ActivityLog) =>
-      handleActivityCreated(activity);
-
-    socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
-    socket.on(SOCKET_EVENTS.TASK_CREATED, onTaskCreated);
-    socket.on(SOCKET_EVENTS.TASK_UPDATED, onTaskUpdated);
-    socket.on(SOCKET_EVENTS.TASK_DELETED, onTaskDeleted);
-    socket.on(SOCKET_EVENTS.COLUMN_UPDATED, onColumnUpdated);
-    socket.on(SOCKET_EVENTS.BOARD_REFRESHED, onBoardRefreshed);
-    socket.on(SOCKET_EVENTS.ACTIVITY_CREATED, onActivityCreated);
-
-    if (socket.connected) {
-      onConnect();
-    }
-
-    return () => {
-      socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
-      socket.off(SOCKET_EVENTS.TASK_CREATED, onTaskCreated);
-      socket.off(SOCKET_EVENTS.TASK_UPDATED, onTaskUpdated);
-      socket.off(SOCKET_EVENTS.TASK_DELETED, onTaskDeleted);
-      socket.off(SOCKET_EVENTS.COLUMN_UPDATED, onColumnUpdated);
-      socket.off(SOCKET_EVENTS.BOARD_REFRESHED, onBoardRefreshed);
-      socket.off(SOCKET_EVENTS.ACTIVITY_CREATED, onActivityCreated);
-      disconnectSocket();
-      joinedWorkspaceRef.current = null;
-    };
-  }, [
-    isHydrated,
-    token,
-    handleTaskCreated,
-    handleTaskUpdated,
-    handleTaskDeleted,
-    handleColumnUpdated,
-    handleBoardRefreshed,
-    handleActivityCreated,
-  ]);
-
-  // Switch Socket.io workspace room whenever activeWorkspace changes
-  useEffect(() => {
-    const nextWsId = activeWorkspace?.id ?? null;
-    const prevWsId = joinedWorkspaceRef.current;
-
-    if (prevWsId && prevWsId !== nextWsId) {
-      leaveWorkspaceRoom(prevWsId);
-    }
-
-    if (nextWsId && nextWsId !== prevWsId && socketConnected) {
-      joinWorkspaceRoom(nextWsId);
-      joinedWorkspaceRef.current = nextWsId;
-    }
-  }, [activeWorkspace?.id, socketConnected]);
 
   if (!isHydrated || !token) {
     return (
@@ -214,7 +106,10 @@ export default function DashboardLayout({
                 <span className="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   {tabTitles[activeTab]}
                 </span>
-                <RoleBadge role={activeWorkspace.role} className="hidden sm:inline-flex" />
+                <RoleBadge
+                  role={activeWorkspace.role}
+                  className="hidden sm:inline-flex"
+                />
               </>
             )}
           </div>
@@ -225,7 +120,7 @@ export default function DashboardLayout({
               title={
                 socketConnected
                   ? "Connected to real-time workspace sync"
-                  : "Real-time sync offline"
+                  : "Real-time sync connecting"
               }
               className="hidden items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[10px] text-zinc-500 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-400 md:inline-flex"
             >
@@ -281,4 +176,3 @@ export default function DashboardLayout({
     </div>
   );
 }
-

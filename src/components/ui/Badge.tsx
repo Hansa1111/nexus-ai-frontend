@@ -11,18 +11,18 @@ const ROLE_STYLES: Record<WorkspaceRole, string> = {
 };
 
 const PRIORITY_STYLES: Record<TaskPriority, string> = {
-  LOW: "border-zinc-300 dark:border-zinc-700/80 bg-zinc-100 dark:bg-zinc-800/60 text-zinc-600 dark:text-zinc-400",
+  LOW: "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.14)]",
   MEDIUM:
-    "border-indigo-500/35 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 shadow-[0_0_10px_rgba(99,102,241,0.15)]",
-  HIGH: "border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.2)]",
+    "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.16)]",
+  HIGH: "border-orange-500/40 bg-orange-500/15 text-orange-700 dark:text-orange-300 shadow-[0_0_12px_rgba(249,115,22,0.22)]",
   URGENT:
-    "border-rose-500/45 bg-rose-500/15 text-rose-600 dark:text-rose-300 shadow-[0_0_14px_rgba(244,63,94,0.28)]",
+    "border-rose-500/45 bg-rose-500/15 text-rose-600 dark:text-rose-300 shadow-[0_0_14px_rgba(244,63,94,0.32)]",
 };
 
 const PRIORITY_DOTS: Record<TaskPriority, string> = {
-  LOW: "bg-zinc-400",
-  MEDIUM: "bg-indigo-400",
-  HIGH: "bg-amber-400",
+  LOW: "bg-emerald-400",
+  MEDIUM: "bg-amber-400",
+  HIGH: "bg-orange-400",
   URGENT: "bg-rose-500 animate-pulse",
 };
 
