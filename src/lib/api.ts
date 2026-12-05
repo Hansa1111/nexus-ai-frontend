@@ -20,10 +20,13 @@ export const registerApiAuthHandlers = (handlers: {
   unauthorizedHandler = handlers.onUnauthorized;
 };
 
-const readTokenFallback = (): string | null => {
+const readSessionToken = (): string | null => {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    const directToken = window.sessionStorage.getItem("token");
+    if (directToken) return directToken;
+
+    const raw = window.sessionStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { state?: { token?: string | null } };
     return parsed?.state?.token ?? null;
@@ -41,7 +44,8 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = tokenGetter ? tokenGetter() : readTokenFallback();
+  // Always read from tab-isolated sessionStorage first so separate tabs keep independent sessions
+  const token = readSessionToken() ?? (tokenGetter ? tokenGetter() : null);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

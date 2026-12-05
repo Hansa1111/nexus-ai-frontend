@@ -38,19 +38,30 @@ interface AuthState {
 }
 
 const AUTH_STORAGE_KEY = "nexusai-auth";
-const STORAGE_KEYS_TO_CLEAR = [
-  "token",
-  AUTH_STORAGE_KEY,
-  "nexus_active_workspace_id",
-  "nexus_workspace_cache_v1",
-] as const;
 
-const clearAuthAndWorkspaceStorage = (): void => {
+const writeSessionToken = (token: string | null): void => {
   if (typeof window === "undefined") return;
   try {
-    for (const key of STORAGE_KEYS_TO_CLEAR) {
-      window.localStorage.removeItem(key);
+    if (token) {
+      window.sessionStorage.setItem("token", token);
+    } else {
+      window.sessionStorage.removeItem("token");
     }
+  } catch {
+    // Ignore storage access errors in private mode
+  }
+};
+
+const clearSessionAuthStorage = (): void => {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem("token");
+    window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    // Clean up legacy unscoped localStorage keys if present
+    window.localStorage.removeItem("token");
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    window.localStorage.removeItem("nexus_active_workspace_id");
+    window.localStorage.removeItem("nexus_workspace_cache_v1");
   } catch {
     // Ignore storage access errors in private mode
   }
@@ -59,8 +70,8 @@ const clearAuthAndWorkspaceStorage = (): void => {
 export const hasStoredAuthToken = (): boolean => {
   if (typeof window === "undefined") return false;
   try {
-    if (window.localStorage.getItem("token")) return true;
-    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    if (window.sessionStorage.getItem("token")) return true;
+    const raw = window.sessionStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) return false;
     const parsed = JSON.parse(raw) as { state?: { token?: string | null } };
     return Boolean(parsed?.state?.token);
@@ -88,6 +99,7 @@ export const useAuthStore = create<AuthState>()(
       clearError: () => set({ error: null }),
 
       login: async (credentials) => {
+        const prevUserId = get().user?.id ?? null;
         set({ isLoading: true, error: null });
         try {
           const response = await api.post<ApiSuccessResponse<AuthResponseData>>(
@@ -95,6 +107,14 @@ export const useAuthStore = create<AuthState>()(
             credentials
           );
           const { token, user } = response.data.data;
+
+          // Clear previous user's in-memory workspace/board state immediately so roles never flash
+          disconnectSocket();
+          useWorkspaceStore.getState().reset(prevUserId, {
+            clearPersistedCache: false,
+          });
+          writeSessionToken(token);
+
           set({
             token,
             user,
@@ -111,6 +131,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       register: async (credentials) => {
+        const prevUserId = get().user?.id ?? null;
         set({ isLoading: true, error: null });
         try {
           const response = await api.post<ApiSuccessResponse<AuthResponseData>>(
@@ -118,6 +139,13 @@ export const useAuthStore = create<AuthState>()(
             credentials
           );
           const { token, user } = response.data.data;
+
+          disconnectSocket();
+          useWorkspaceStore.getState().reset(prevUserId, {
+            clearPersistedCache: false,
+          });
+          writeSessionToken(token);
+
           set({
             token,
             user,
@@ -175,9 +203,12 @@ export const useAuthStore = create<AuthState>()(
                 401;
 
             if (isUnauthorized || !hasCachedUser) {
-              clearAuthAndWorkspaceStorage();
+              const prevUserId = get().user?.id ?? null;
+              clearSessionAuthStorage();
               disconnectSocket();
-              useWorkspaceStore.getState().reset();
+              useWorkspaceStore.getState().reset(prevUserId, {
+                clearPersistedCache: true,
+              });
               set({
                 user: null,
                 token: null,
@@ -201,12 +232,15 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         const previousToken = get().token;
+        const previousUserId = get().user?.id ?? null;
         inFlightFetchMe = null;
 
-        // 1. Immediately disconnect real-time socket & wipe client state/storage
+        // 1. Immediately disconnect real-time socket & wipe this tab's session + user's workspace cache
         disconnectSocket();
-        clearAuthAndWorkspaceStorage();
-        useWorkspaceStore.getState().reset();
+        clearSessionAuthStorage();
+        useWorkspaceStore.getState().reset(previousUserId, {
+          clearPersistedCache: true,
+        });
         set({
           user: null,
           token: null,
@@ -229,7 +263,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: AUTH_STORAGE_KEY,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => sessionStorage),
       partialize: (state) => ({
         user: state.user,
         token: state.token,
@@ -238,11 +272,7 @@ export const useAuthStore = create<AuthState>()(
       onRehydrateStorage: () => (state) => {
         if (!state) return;
         const hasToken = Boolean(state.token);
-        state.setHydrated(true);
-        if (!hasToken) {
-          state.setLoading(false);
-        }
-        // Keep isAuthenticated synced with persisted token
+        writeSessionToken(state.token ?? null);
         useAuthStore.setState({
           isAuthenticated: hasToken,
           isHydrated: true,

@@ -99,6 +99,7 @@ export interface MoveTaskOptimisticPayload {
 }
 
 interface WorkspaceState {
+  cacheOwnerUserId: string | null;
   workspaces: WorkspaceSummary[];
   activeWorkspaceId: string | null;
   activeWorkspace: WorkspaceDetail | null;
@@ -198,7 +199,10 @@ interface WorkspaceState {
     userId: string;
   }) => void;
 
-  reset: () => void;
+  reset: (
+    userIdToClear?: string | null,
+    options?: { clearPersistedCache?: boolean }
+  ) => void;
 }
 
 const sortTasks = (tasks: Task[]): Task[] =>
@@ -328,10 +332,30 @@ const removeTaskFromBoard = (
   return changed ? { ...board, columns } : board;
 };
 
-const ACTIVE_WORKSPACE_STORAGE_KEY = "nexus_active_workspace_id";
-const WORKSPACE_CACHE_STORAGE_KEY = "nexus_workspace_cache_v1";
+const AUTH_SESSION_STORAGE_KEY = "nexusai-auth";
+
+const getCurrentSessionUserId = (): string | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      state?: { user?: { id?: string } | null };
+    };
+    return parsed?.state?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const getActiveWorkspaceKey = (userId: string): string =>
+  `nexus_active_workspace_${userId}`;
+
+const getWorkspaceCacheKey = (userId: string): string =>
+  `nexus_workspace_cache_${userId}`;
 
 interface WorkspaceCacheSnapshot {
+  userId: string;
   workspaces: WorkspaceSummary[];
   activeWorkspaceId: string | null;
   activeWorkspace: WorkspaceDetail | null;
@@ -341,36 +365,45 @@ interface WorkspaceCacheSnapshot {
   cachedAt: number;
 }
 
-const readSavedWorkspaceId = (): string | null => {
-  if (typeof window === "undefined") return null;
+const readSavedWorkspaceId = (userId: string | null): string | null => {
+  if (typeof window === "undefined" || !userId) return null;
   try {
-    return window.localStorage.getItem(ACTIVE_WORKSPACE_STORAGE_KEY);
+    return window.localStorage.getItem(getActiveWorkspaceKey(userId));
   } catch {
     return null;
   }
 };
 
-const saveActiveWorkspaceId = (workspaceId: string | null): void => {
-  if (typeof window === "undefined") return;
+const saveActiveWorkspaceId = (
+  userId: string | null,
+  workspaceId: string | null
+): void => {
+  if (typeof window === "undefined" || !userId) return;
   try {
+    const key = getActiveWorkspaceKey(userId);
     if (workspaceId) {
-      window.localStorage.setItem(ACTIVE_WORKSPACE_STORAGE_KEY, workspaceId);
+      window.localStorage.setItem(key, workspaceId);
     } else {
-      window.localStorage.removeItem(ACTIVE_WORKSPACE_STORAGE_KEY);
+      window.localStorage.removeItem(key);
     }
   } catch {
     // Ignore storage quota / privacy mode errors
   }
 };
 
-const readWorkspaceCache = (): WorkspaceCacheSnapshot | null => {
-  if (typeof window === "undefined") return null;
+const readWorkspaceCache = (
+  userId: string | null
+): WorkspaceCacheSnapshot | null => {
+  if (typeof window === "undefined" || !userId) return null;
   try {
-    const raw = window.localStorage.getItem(WORKSPACE_CACHE_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getWorkspaceCacheKey(userId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<WorkspaceCacheSnapshot>;
-    if (!Array.isArray(parsed.workspaces)) return null;
+    if (parsed.userId !== userId || !Array.isArray(parsed.workspaces)) {
+      return null;
+    }
     return {
+      userId,
       workspaces: parsed.workspaces,
       activeWorkspaceId: parsed.activeWorkspaceId ?? null,
       activeWorkspace: parsed.activeWorkspace ?? null,
@@ -387,10 +420,10 @@ const readWorkspaceCache = (): WorkspaceCacheSnapshot | null => {
 };
 
 const writeWorkspaceCache = (snapshot: WorkspaceCacheSnapshot): void => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !snapshot.userId) return;
   try {
     window.localStorage.setItem(
-      WORKSPACE_CACHE_STORAGE_KEY,
+      getWorkspaceCacheKey(snapshot.userId),
       JSON.stringify(snapshot)
     );
   } catch {
@@ -398,10 +431,16 @@ const writeWorkspaceCache = (snapshot: WorkspaceCacheSnapshot): void => {
   }
 };
 
-const clearWorkspaceCache = (): void => {
+const clearWorkspaceCache = (userId: string | null): void => {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(WORKSPACE_CACHE_STORAGE_KEY);
+    if (userId) {
+      window.localStorage.removeItem(getWorkspaceCacheKey(userId));
+      window.localStorage.removeItem(getActiveWorkspaceKey(userId));
+    }
+    // Remove legacy unscoped keys so stale data never bleeds across users
+    window.localStorage.removeItem("nexus_active_workspace_id");
+    window.localStorage.removeItem("nexus_workspace_cache_v1");
   } catch {
     // Ignore storage errors
   }
@@ -413,8 +452,9 @@ const inFlightSelectRequests = new Map<string, Promise<void>>();
 const inFlightBoardRequests = new Map<string, Promise<void>>();
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
+  cacheOwnerUserId: null,
   workspaces: [],
-  activeWorkspaceId: readSavedWorkspaceId(),
+  activeWorkspaceId: null,
   activeWorkspace: null,
   activeBoard: null,
   members: [],
@@ -432,13 +472,47 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   inFlightTaskIds: [],
 
   hydrateFromCache: () => {
-    if (get().isHydratedFromCache) {
+    const currentUserId = getCurrentSessionUserId();
+    if (!currentUserId) {
+      return false;
+    }
+
+    // If the logged-in user changed in this tab, discard stale in-memory state immediately
+    if (
+      get().cacheOwnerUserId &&
+      get().cacheOwnerUserId !== currentUserId
+    ) {
+      set({
+        cacheOwnerUserId: currentUserId,
+        workspaces: [],
+        activeWorkspaceId: readSavedWorkspaceId(currentUserId),
+        activeWorkspace: null,
+        activeBoard: null,
+        members: [],
+        onlineUserIds: [],
+        activityLogs: [],
+        taskCommentsByTaskId: {},
+        isHydratedFromCache: false,
+        hasFetchedWorkspaces: false,
+        isFetchingWorkspaces: true,
+        isLoadingWorkspaces: true,
+      });
+    }
+
+    if (
+      get().isHydratedFromCache &&
+      get().cacheOwnerUserId === currentUserId
+    ) {
       return Boolean(get().activeWorkspace && get().activeBoard);
     }
 
-    const cached = readWorkspaceCache();
+    const cached = readWorkspaceCache(currentUserId);
     if (!cached || cached.workspaces.length === 0) {
-      set({ isHydratedFromCache: true });
+      set({
+        cacheOwnerUserId: currentUserId,
+        activeWorkspaceId: readSavedWorkspaceId(currentUserId),
+        isHydratedFromCache: true,
+      });
       return false;
     }
 
@@ -451,6 +525,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       : "board";
 
     set({
+      cacheOwnerUserId: currentUserId,
       workspaces: cached.workspaces,
       activeWorkspaceId:
         cached.activeWorkspaceId ?? cached.activeWorkspace?.id ?? null,
@@ -503,15 +578,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     const request = (async (): Promise<WorkspaceSummary[]> => {
       try {
+        const currentUserId = getCurrentSessionUserId();
         const response = await api.get<
           ApiSuccessResponse<{ workspaces: WorkspaceSummary[] }>
         >("/workspaces");
         const workspaces = response.data.data.workspaces;
-        set({ workspaces });
+        set({
+          workspaces,
+          ...(currentUserId ? { cacheOwnerUserId: currentUserId } : {}),
+        });
 
         if (workspaces.length === 0) {
-          saveActiveWorkspaceId(null);
-          clearWorkspaceCache();
+          saveActiveWorkspaceId(currentUserId, null);
+          clearWorkspaceCache(currentUserId);
           set({
             activeWorkspaceId: null,
             activeWorkspace: null,
@@ -526,7 +605,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         const preferredId =
           get().activeWorkspace?.id ??
           get().activeWorkspaceId ??
-          readSavedWorkspaceId();
+          readSavedWorkspaceId(currentUserId);
 
         const targetWorkspace =
           (preferredId
@@ -573,7 +652,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const isSwitchingWorkspace =
       previousWorkspaceId !== null && previousWorkspaceId !== workspaceId;
 
-    saveActiveWorkspaceId(workspaceId);
+    const currentUserId = getCurrentSessionUserId();
+    saveActiveWorkspaceId(currentUserId, workspaceId);
 
     const silent =
       options?.silent ??
@@ -1281,13 +1361,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
-  reset: () => {
-    saveActiveWorkspaceId(null);
-    clearWorkspaceCache();
+  reset: (userIdToClear, options) => {
+    const resolvedUserId =
+      userIdToClear ?? get().cacheOwnerUserId ?? getCurrentSessionUserId();
+    if (options?.clearPersistedCache !== false) {
+      clearWorkspaceCache(resolvedUserId);
+    }
     inFlightWorkspacesRequest = null;
     inFlightSelectRequests.clear();
     inFlightBoardRequests.clear();
     set({
+      cacheOwnerUserId: null,
       workspaces: [],
       activeWorkspaceId: null,
       activeWorkspace: null,
@@ -1309,7 +1393,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 }));
 
-// Persist latest loaded workspace/board snapshot to localStorage (stale-while-revalidate)
+// Persist latest loaded workspace/board snapshot scoped strictly to the active userId
 if (typeof window !== "undefined") {
   useWorkspaceStore.subscribe((state, prevState) => {
     const dataChanged =
@@ -1321,7 +1405,11 @@ if (typeof window !== "undefined") {
 
     if (!dataChanged || state.workspaces.length === 0) return;
 
+    const currentUserId = state.cacheOwnerUserId ?? getCurrentSessionUserId();
+    if (!currentUserId) return;
+
     writeWorkspaceCache({
+      userId: currentUserId,
       workspaces: state.workspaces,
       activeWorkspaceId: state.activeWorkspaceId,
       activeWorkspace: state.activeWorkspace,
