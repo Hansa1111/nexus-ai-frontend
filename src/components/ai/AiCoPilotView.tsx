@@ -283,7 +283,7 @@ export function AiCoPilotView() {
                 AI Sprint &amp; Burnout Co-Pilot
               </h2>
               <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Powered by Gemini 2.5 Flash for{" "}
+                Powered by Gemini 3.8 Flash for{" "}
                 <span className="font-medium text-zinc-800 dark:text-zinc-200">
                   {activeWorkspace.name}
                 </span>
