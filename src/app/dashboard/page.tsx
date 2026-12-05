@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { FolderPlus } from "lucide-react";
 import { AiCoPilotView } from "@/components/ai/AiCoPilotView";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
+import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 const SKELETON_COLUMNS = [3, 2, 2, 1] as const;
@@ -81,6 +83,8 @@ function DashboardBoardSkeleton() {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const { token, isAuthenticated, isHydrated, setLoading } = useAuthStore();
   const {
     workspaces,
     activeWorkspace,
@@ -92,10 +96,20 @@ export default function DashboardPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
 
-  // Immediately hydrate cached workspace/board snapshot on mount (0ms SWR render)
+  // Guard against missing token / unauthenticated state at page level too
   useEffect(() => {
+    if (!isHydrated) return;
+    if (!token || !isAuthenticated || !hasStoredAuthToken()) {
+      setLoading(false);
+      router.replace("/login");
+      return;
+    }
     hydrateFromCache();
-  }, [hydrateFromCache]);
+  }, [isHydrated, token, isAuthenticated, setLoading, router, hydrateFromCache]);
+
+  if (!isHydrated || !token || !isAuthenticated) {
+    return null;
+  }
 
   // Never flash the empty state while workspaces are still loading or being restored
   if (

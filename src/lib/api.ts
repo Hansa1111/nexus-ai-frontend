@@ -55,7 +55,8 @@ api.interceptors.response.use(
     const requestUrl = error.config?.url ?? "";
     const isAuthEndpoint =
       requestUrl.includes("/auth/login") ||
-      requestUrl.includes("/auth/register");
+      requestUrl.includes("/auth/register") ||
+      requestUrl.includes("/auth/logout");
 
     if (status === 401 && !isAuthEndpoint) {
       unauthorizedHandler?.();

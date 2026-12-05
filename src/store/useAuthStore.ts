@@ -24,16 +24,50 @@ interface AuthResponseData {
 interface AuthState {
   user: User | null;
   token: string | null;
+  isAuthenticated: boolean;
   isHydrated: boolean;
   isLoading: boolean;
   error: string | null;
   setHydrated: (hydrated: boolean) => void;
+  setLoading: (loading: boolean) => void;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (credentials: RegisterCredentials) => Promise<void>;
   fetchMe: () => Promise<User | null>;
   logout: () => void;
   clearError: () => void;
 }
+
+const AUTH_STORAGE_KEY = "nexusai-auth";
+const STORAGE_KEYS_TO_CLEAR = [
+  "token",
+  AUTH_STORAGE_KEY,
+  "nexus_active_workspace_id",
+  "nexus_workspace_cache_v1",
+] as const;
+
+const clearAuthAndWorkspaceStorage = (): void => {
+  if (typeof window === "undefined") return;
+  try {
+    for (const key of STORAGE_KEYS_TO_CLEAR) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage access errors in private mode
+  }
+};
+
+export const hasStoredAuthToken = (): boolean => {
+  if (typeof window === "undefined") return false;
+  try {
+    if (window.localStorage.getItem("token")) return true;
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { state?: { token?: string | null } };
+    return Boolean(parsed?.state?.token);
+  } catch {
+    return false;
+  }
+};
 
 let inFlightFetchMe: Promise<User | null> | null = null;
 
@@ -42,11 +76,14 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       token: null,
+      isAuthenticated: false,
       isHydrated: false,
       isLoading: false,
       error: null,
 
       setHydrated: (hydrated) => set({ isHydrated: hydrated }),
+
+      setLoading: (loading) => set({ isLoading: loading }),
 
       clearError: () => set({ error: null }),
 
@@ -58,7 +95,13 @@ export const useAuthStore = create<AuthState>()(
             credentials
           );
           const { token, user } = response.data.data;
-          set({ token, user, isLoading: false, error: null });
+          set({
+            token,
+            user,
+            isAuthenticated: true,
+            isLoading: false,
+            error: null,
+          });
           connectSocket(token);
         } catch (err) {
           const message = getApiErrorMessage(err, "Invalid email or password");
@@ -75,7 +118,13 @@ export const useAuthStore = create<AuthState>()(
             credentials
           );
           const { token, user } = response.data.data;
-          set({ token, user, isLoading: false, error: null });
+          set({
+            token,
+            user,
+            isAuthenticated: true,
+            isLoading: false,
+            error: null,
+          });
           connectSocket(token);
         } catch (err) {
           const message = getApiErrorMessage(
@@ -89,7 +138,10 @@ export const useAuthStore = create<AuthState>()(
 
       fetchMe: async () => {
         const token = get().token;
-        if (!token) return null;
+        if (!token) {
+          set({ isAuthenticated: false, isLoading: false });
+          return null;
+        }
 
         if (inFlightFetchMe) {
           return inFlightFetchMe;
@@ -106,7 +158,12 @@ export const useAuthStore = create<AuthState>()(
               "/auth/me"
             );
             const { user } = response.data.data;
-            set({ user, isLoading: false, error: null });
+            set({
+              user,
+              isAuthenticated: true,
+              isLoading: false,
+              error: null,
+            });
             return user;
           } catch (err) {
             const message = getApiErrorMessage(err, "Session expired");
@@ -118,14 +175,16 @@ export const useAuthStore = create<AuthState>()(
                 401;
 
             if (isUnauthorized || !hasCachedUser) {
+              clearAuthAndWorkspaceStorage();
+              disconnectSocket();
+              useWorkspaceStore.getState().reset();
               set({
                 user: null,
                 token: null,
+                isAuthenticated: false,
                 isLoading: false,
                 error: message,
               });
-              disconnectSocket();
-              useWorkspaceStore.getState().reset();
               return null;
             }
 
@@ -141,21 +200,54 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+        const previousToken = get().token;
         inFlightFetchMe = null;
+
+        // 1. Immediately disconnect real-time socket & wipe client state/storage
         disconnectSocket();
+        clearAuthAndWorkspaceStorage();
         useWorkspaceStore.getState().reset();
-        set({ user: null, token: null, isLoading: false, error: null });
+        set({
+          user: null,
+          token: null,
+          isAuthenticated: false,
+          isLoading: false,
+          isHydrated: true,
+          error: null,
+        });
+
+        // 2. Fire background logout notification without blocking redirect
+        if (previousToken) {
+          void api
+            .post("/auth/logout", undefined, {
+              headers: { Authorization: `Bearer ${previousToken}` },
+              timeout: 3_000,
+            })
+            .catch(() => {});
+        }
       },
     }),
     {
-      name: "nexusai-auth",
+      name: AUTH_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         user: state.user,
         token: state.token,
+        isAuthenticated: state.isAuthenticated,
       }),
       onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
+        if (!state) return;
+        const hasToken = Boolean(state.token);
+        state.setHydrated(true);
+        if (!hasToken) {
+          state.setLoading(false);
+        }
+        // Keep isAuthenticated synced with persisted token
+        useAuthStore.setState({
+          isAuthenticated: hasToken,
+          isHydrated: true,
+          isLoading: false,
+        });
       },
     }
   )
@@ -167,4 +259,3 @@ registerApiAuthHandlers({
     useAuthStore.getState().logout();
   },
 });
-
