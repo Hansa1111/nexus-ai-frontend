@@ -7,16 +7,25 @@ import {
   Clock,
   Link2,
   Loader2,
+  MessageSquare,
+  Send,
   Sparkles,
   Trash2,
   User as UserIcon,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { cn, formatShortId } from "@/lib/utils";
+import { Avatar } from "@/components/ui/Avatar";
+import { api, getApiErrorMessage } from "@/lib/api";
+import { cn, formatRelativeTime, formatShortId } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
-import type { Task, TaskPriority } from "@/types";
+import type {
+  ApiSuccessResponse,
+  Task,
+  TaskComment,
+  TaskPriority,
+} from "@/types";
 
 interface TaskModalProps {
   open: boolean;
@@ -74,9 +83,13 @@ export function TaskModal({
     activeWorkspace,
     activeBoard,
     members,
+    taskCommentsByTaskId,
     createTask,
     updateTask,
     deleteTask,
+    logTaskTime,
+    setTaskComments,
+    handleTaskCommented,
   } = useWorkspaceStore();
 
   const isEditMode = Boolean(task);
@@ -93,6 +106,91 @@ export function TaskModal({
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const [isLoadingComments, setIsLoadingComments] = useState(false);
+  const [commentInput, setCommentInput] = useState("");
+  const [isPostingComment, setIsPostingComment] = useState(false);
+  const [isQuickLogging, setIsQuickLogging] = useState(false);
+
+  // Live hydrated task from board (keeps loggedHours in sync without closing modal)
+  const liveTask = useMemo(() => {
+    if (!task) return null;
+    for (const col of activeBoard?.columns ?? []) {
+      const found = col.tasks.find((t) => t.id === task.id);
+      if (found) return found;
+    }
+    return task;
+  }, [task, activeBoard]);
+
+  const comments = task ? (taskCommentsByTaskId[task.id] ?? []) : [];
+
+  // Load progress comments whenever modal opens in edit mode
+  useEffect(() => {
+    if (!open || !task) return;
+
+    let cancelled = false;
+    setIsLoadingComments(true);
+    setCommentInput("");
+
+    api
+      .get<ApiSuccessResponse<{ comments: TaskComment[] }>>(
+        `/tasks/${task.id}/comments`
+      )
+      .then((res) => {
+        if (!cancelled) {
+          setTaskComments(task.id, res.data.data.comments);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          toast.error(
+            getApiErrorMessage(err, "Failed to load task comments")
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingComments(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, task, setTaskComments]);
+
+  const handleQuickLogTime = async (hours: number) => {
+    if (!task) return;
+    setIsQuickLogging(true);
+    try {
+      await logTaskTime(task.id, hours);
+      toast.success(`Logged +${hours}h`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to log time");
+    } finally {
+      setIsQuickLogging(false);
+    }
+  };
+
+  const handlePostComment = async () => {
+    if (!task) return;
+    const trimmed = commentInput.trim();
+    if (!trimmed) return;
+
+    setIsPostingComment(true);
+    try {
+      const response = await api.post<
+        ApiSuccessResponse<{ comment: TaskComment }>
+      >(`/tasks/${task.id}/comments`, { content: trimmed });
+      handleTaskCommented({
+        taskId: task.id,
+        comment: response.data.data.comment,
+      });
+      setCommentInput("");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to post comment"));
+    } finally {
+      setIsPostingComment(false);
+    }
+  };
 
   // Sync form state whenever modal opens or target task changes
   useEffect(() => {
@@ -470,6 +568,66 @@ export function TaskModal({
                 </div>
               </div>
 
+              {/* Time Logged Progress Bar (Edit Mode) */}
+              {isEditMode && liveTask && (
+                <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-[#27272A] dark:bg-[#09090B]/60">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs">
+                      <Clock className="h-3.5 w-3.5 text-cyan-400" />
+                      <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                        Time Tracking
+                      </span>
+                      <span className="font-mono text-[11px] font-semibold text-zinc-900 dark:text-zinc-100">
+                        {Math.round((liveTask.loggedHours ?? 0) * 10) / 10}h /{" "}
+                        {Number(estimatedHours) || liveTask.estimatedHours}h
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {[0.5, 1].map((hrs) => (
+                        <button
+                          key={hrs}
+                          type="button"
+                          disabled={isQuickLogging}
+                          onClick={() => void handleQuickLogTime(hrs)}
+                          className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-cyan-700 transition-colors hover:bg-cyan-500/20 disabled:opacity-50 dark:text-cyan-300"
+                        >
+                          +{hrs}h
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all duration-300",
+                        (liveTask.loggedHours ?? 0) >
+                          (Number(estimatedHours) || liveTask.estimatedHours) &&
+                          (Number(estimatedHours) || liveTask.estimatedHours) > 0
+                          ? "bg-gradient-to-r from-amber-500 to-rose-500"
+                          : "bg-gradient-to-r from-cyan-400 to-[#6366F1]"
+                      )}
+                      style={{
+                        width: `${
+                          (Number(estimatedHours) || liveTask.estimatedHours) > 0
+                            ? Math.min(
+                                100,
+                                Math.round(
+                                  ((liveTask.loggedHours ?? 0) /
+                                    (Number(estimatedHours) ||
+                                      liveTask.estimatedHours)) *
+                                    100
+                                )
+                              )
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
               {/* Footer Actions */}
               <div className="flex items-center justify-between border-t border-zinc-200/80 pt-4 dark:border-[#27272A]">
                 <div>
@@ -518,6 +676,90 @@ export function TaskModal({
                 </div>
               </div>
             </form>
+
+            {/* Real-Time Progress Comments Thread (Edit Mode) */}
+            {isEditMode && task && (
+              <div className="mt-5 border-t border-zinc-200/80 pt-5 dark:border-[#27272A]">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    <MessageSquare className="h-3.5 w-3.5 text-[#6366F1]" />
+                    <span>Progress Comments ({comments.length})</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-zinc-400">
+                    Real-time
+                  </span>
+                </div>
+
+                <div className="mb-3 max-h-48 space-y-2.5 overflow-y-auto pr-1">
+                  {isLoadingComments && comments.length === 0 ? (
+                    <div className="flex items-center justify-center py-4 text-xs text-zinc-400">
+                      <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin text-[#6366F1]" />
+                      Loading comments...
+                    </div>
+                  ) : comments.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-zinc-200 py-4 text-center text-xs text-zinc-400 dark:border-[#27272A] dark:text-zinc-500">
+                      No progress updates yet. Post the first update below.
+                    </p>
+                  ) : (
+                    comments.map((comment) => (
+                      <div
+                        key={comment.id}
+                        className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 dark:border-[#27272A] dark:bg-[#09090B]/60"
+                      >
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Avatar
+                              name={comment.user.name}
+                              avatarUrl={comment.user.avatarUrl}
+                              size="xs"
+                            />
+                            <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                              {comment.user.name}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[10px] text-zinc-400">
+                            {formatRelativeTime(comment.createdAt)}
+                          </span>
+                        </div>
+                        <p className="whitespace-pre-wrap text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                          {comment.content}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={commentInput}
+                    maxLength={2000}
+                    onChange={(e) => setCommentInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        void handlePostComment();
+                      }
+                    }}
+                    placeholder="Post a progress update or blocker note..."
+                    className="linear-input py-2 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={isPostingComment || commentInput.trim().length === 0}
+                    onClick={() => void handlePostComment()}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#6366F1] px-3.5 py-2 text-xs font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6] disabled:opacity-50"
+                  >
+                    {isPostingComment ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5" />
+                    )}
+                    <span>Post</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </motion.div>
         </div>
       )}

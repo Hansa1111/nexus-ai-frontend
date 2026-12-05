@@ -7,14 +7,17 @@ import {
   BarChart3,
   Check,
   ChevronDown,
+  Crosshair,
   Kanban,
   LogOut,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Shield,
   Sparkles,
   Sun,
+  Target,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -25,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
-import type { DashboardTab } from "@/types";
+import type { DashboardTab, WorkspaceRole } from "@/types";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -34,16 +37,37 @@ interface SidebarProps {
   onOpenInviteMember: () => void;
 }
 
-const NAV_ITEMS: Array<{
+interface NavItem {
   id: DashboardTab;
   label: string;
   icon: typeof Kanban;
   badge?: string;
-}> = [
-  { id: "board", label: "Kanban Board", icon: Kanban },
-  { id: "ai-copilot", label: "AI Co-Pilot", icon: Sparkles, badge: "AI" },
-  { id: "analytics", label: "Analytics & Activity", icon: BarChart3 },
-];
+}
+
+const getNavItemsForRole = (role?: WorkspaceRole): NavItem[] => {
+  if (role === "ADMIN") {
+    return [
+      { id: "admin-control", label: "Admin Control Center", icon: Shield },
+      { id: "board", label: "Kanban Board", icon: Kanban },
+      { id: "ai-copilot", label: "AI Co-Pilot", icon: Sparkles, badge: "AI" },
+      { id: "analytics", label: "Analytics & Activity", icon: BarChart3 },
+    ];
+  }
+
+  if (role === "MANAGER") {
+    return [
+      { id: "manager-hub", label: "Sprint & Workload Hub", icon: Target },
+      { id: "board", label: "Kanban Board", icon: Kanban },
+      { id: "ai-copilot", label: "AI Co-Pilot", icon: Sparkles, badge: "AI" },
+      { id: "analytics", label: "Analytics & Activity", icon: BarChart3 },
+    ];
+  }
+
+  return [
+    { id: "member-focus", label: "My Focus Hub", icon: Crosshair },
+    { id: "board", label: "Kanban Board", icon: Kanban },
+  ];
+};
 
 export function Sidebar({
   collapsed,
@@ -257,14 +281,17 @@ export function Sidebar({
         </AnimatePresence>
       </div>
 
-      {/* Navigation Tabs */}
+      {/* Navigation Tabs (Role-Adaptive) */}
       <nav className="space-y-1 px-3">
         {!collapsed && (
-          <div className="px-2 pb-1 pt-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-            Workspace
+          <div className="flex items-center justify-between px-2 pb-1 pt-1">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+              Workspace
+            </span>
+            {activeWorkspace && <RoleBadge role={activeWorkspace.role} />}
           </div>
         )}
-        {NAV_ITEMS.map((item) => {
+        {getNavItemsForRole(activeWorkspace?.role).map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (
@@ -409,9 +436,17 @@ export function Sidebar({
             )}
             {!collapsed && user && (
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                  {user.name}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                    {user.name}
+                  </p>
+                  {activeWorkspace && (
+                    <RoleBadge
+                      role={activeWorkspace.role}
+                      className="px-1 py-0 text-[8px]"
+                    />
+                  )}
+                </div>
                 <p className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">
                   {user.email}
                 </p>

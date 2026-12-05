@@ -3,11 +3,11 @@ import type { TaskPriority, WorkspaceRole } from "@/types";
 
 const ROLE_STYLES: Record<WorkspaceRole, string> = {
   ADMIN:
-    "border-indigo-500/40 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 shadow-[0_0_12px_rgba(99,102,241,0.18)]",
+    "border-violet-500/45 bg-gradient-to-r from-indigo-500/15 to-purple-500/15 text-indigo-700 dark:text-violet-300 shadow-[0_0_12px_rgba(124,58,237,0.22)]",
   MANAGER:
-    "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    "border-amber-500/40 bg-gradient-to-r from-amber-500/15 to-emerald-500/12 text-amber-700 dark:text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.16)]",
   MEMBER:
-    "border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-300",
+    "border-cyan-500/35 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
 };
 
 const PRIORITY_STYLES: Record<TaskPriority, string> = {

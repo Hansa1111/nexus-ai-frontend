@@ -1,6 +1,12 @@
 export type WorkspaceRole = "ADMIN" | "MANAGER" | "MEMBER";
 export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
-export type DashboardTab = "board" | "ai-copilot" | "analytics";
+export type DashboardTab =
+  | "admin-control"
+  | "manager-hub"
+  | "member-focus"
+  | "board"
+  | "ai-copilot"
+  | "analytics";
 
 export interface User {
   id: string;
@@ -69,12 +75,22 @@ export interface BlockingTaskRef {
   };
 }
 
+export interface TaskComment {
+  id: string;
+  content: string;
+  taskId: string;
+  userId: string;
+  createdAt: string;
+  user: Pick<User, "id" | "name" | "email" | "avatarUrl">;
+}
+
 export interface Task {
   id: string;
   title: string;
   description: string | null;
   priority: TaskPriority;
   estimatedHours: number;
+  loggedHours?: number;
   dueDate: string | null;
   order: number;
   columnId: string;
@@ -85,6 +101,9 @@ export interface Task {
   updatedAt: string;
   assignee: Pick<User, "id" | "name" | "email" | "avatarUrl"> | null;
   blockedByTask: BlockingTaskRef | null;
+  _count?: {
+    comments: number;
+  };
 }
 
 export interface Column {

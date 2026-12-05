@@ -6,10 +6,17 @@ import { motion } from "framer-motion";
 import { FolderPlus } from "lucide-react";
 import { AiCoPilotView } from "@/components/ai/AiCoPilotView";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
+import { AdminControlView } from "@/components/dashboards/AdminControlView";
+import { ManagerSprintView } from "@/components/dashboards/ManagerSprintView";
+import { MemberFocusView } from "@/components/dashboards/MemberFocusView";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
 import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
-import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import {
+  getDefaultTabForRole,
+  isTabAllowedForRole,
+  useWorkspaceStore,
+} from "@/store/useWorkspaceStore";
 
 const SKELETON_COLUMNS = [3, 2, 2, 1] as const;
 
@@ -20,7 +27,6 @@ function DashboardBoardSkeleton() {
       aria-label="Loading workspace"
       className="flex h-full flex-col gap-4 animate-pulse"
     >
-      {/* Board Header & Filter Pills Skeleton */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="h-5 w-32 rounded-md bg-zinc-200 dark:bg-zinc-800/90" />
@@ -35,14 +41,12 @@ function DashboardBoardSkeleton() {
         </div>
       </div>
 
-      {/* 4 Kanban Columns Skeleton */}
       <div className="flex min-h-0 flex-1 items-start gap-4 overflow-x-auto pb-4">
         {SKELETON_COLUMNS.map((cardCount, colIndex) => (
           <div
             key={colIndex}
             className="flex w-80 shrink-0 flex-col rounded-xl border border-zinc-200 bg-zinc-50/75 dark:border-[#27272A] dark:bg-[#111114]"
           >
-            {/* Column Header */}
             <div className="flex items-center justify-between border-b border-zinc-200/80 px-3.5 py-3 dark:border-[#27272A]">
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
@@ -52,7 +56,6 @@ function DashboardBoardSkeleton() {
               <div className="h-5 w-5 rounded bg-zinc-200/70 dark:bg-zinc-800/70" />
             </div>
 
-            {/* Shimmer Task Cards */}
             <div className="space-y-2.5 p-3">
               {Array.from({ length: cardCount }).map((_, cardIndex) => (
                 <div
@@ -157,7 +160,53 @@ export default function DashboardPage() {
     );
   }
 
-  if (activeTab === "board") {
+  if (!activeWorkspace) return null;
+
+  // Enforce role-allowed tab resolution
+  const effectiveTab = isTabAllowedForRole(activeTab, activeWorkspace.role)
+    ? activeTab
+    : getDefaultTabForRole(activeWorkspace.role);
+
+  if (effectiveTab === "admin-control") {
+    return (
+      <motion.div
+        key="tab-admin-control"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18 }}
+      >
+        <AdminControlView />
+      </motion.div>
+    );
+  }
+
+  if (effectiveTab === "manager-hub") {
+    return (
+      <motion.div
+        key="tab-manager-hub"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18 }}
+      >
+        <ManagerSprintView />
+      </motion.div>
+    );
+  }
+
+  if (effectiveTab === "member-focus") {
+    return (
+      <motion.div
+        key="tab-member-focus"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18 }}
+      >
+        <MemberFocusView />
+      </motion.div>
+    );
+  }
+
+  if (effectiveTab === "board") {
     return (
       <motion.div
         key="tab-board"
@@ -171,7 +220,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (activeTab === "ai-copilot") {
+  if (effectiveTab === "ai-copilot") {
     return (
       <motion.div
         key="tab-ai"

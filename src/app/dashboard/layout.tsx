@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Sparkles, UserPlus, Wifi, WifiOff } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
 import { InviteMemberModal } from "@/components/modals/InviteMemberModal";
-import { RoleBadge } from "@/components/ui/Badge";
 import { useWorkspaceSocket } from "@/hooks/useWorkspaceSocket";
 import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
@@ -31,13 +31,7 @@ export default function DashboardLayout({
     setLoading,
     fetchMe,
   } = useAuthStore();
-  const {
-    activeWorkspace,
-    activeBoard,
-    activeTab,
-    hydrateFromCache,
-    fetchWorkspaces,
-  } = useWorkspaceStore();
+  const { hydrateFromCache, fetchWorkspaces } = useWorkspaceStore();
 
   const { isConnected: socketConnected } = useWorkspaceSocket();
 
@@ -63,7 +57,6 @@ export default function DashboardLayout({
       setLoading(false);
       router.replace("/login");
 
-      // Fallback hard navigation if Next.js client transition is interrupted during unmount
       const fallbackTimer = window.setTimeout(() => {
         if (window.location.pathname.startsWith("/dashboard")) {
           window.location.replace("/login");
@@ -152,15 +145,6 @@ export default function DashboardLayout({
     );
   }
 
-  const canInvite =
-    activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER";
-
-  const tabTitles: Record<typeof activeTab, string> = {
-    board: activeBoard?.title ?? "Kanban Board",
-    "ai-copilot": "AI Co-Pilot",
-    analytics: "Analytics & Activity",
-  };
-
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#FAFAFA] dark:bg-[#09090B]">
       <Sidebar
@@ -171,72 +155,12 @@ export default function DashboardLayout({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Command Bar */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white/80 px-5 backdrop-blur-md dark:border-[#27272A] dark:bg-[#09090B]/85">
-          <div className="flex min-w-0 items-center gap-3">
-            <h1 className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              {activeWorkspace ? activeWorkspace.name : "Welcome to NexusAI"}
-            </h1>
-            {activeWorkspace && (
-              <>
-                <span className="text-zinc-300 dark:text-zinc-700">/</span>
-                <span className="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  {tabTitles[activeTab]}
-                </span>
-                <RoleBadge
-                  role={activeWorkspace.role}
-                  className="hidden sm:inline-flex"
-                />
-              </>
-            )}
-          </div>
+        <DashboardHeader
+          socketConnected={socketConnected}
+          onOpenCreateWorkspace={() => setCreateModalOpen(true)}
+          onOpenInviteMember={() => setInviteModalOpen(true)}
+        />
 
-          <div className="flex items-center gap-2.5">
-            {/* Live Socket Indicator */}
-            <div
-              title={
-                socketConnected
-                  ? "Connected to real-time workspace sync"
-                  : "Real-time sync connecting"
-              }
-              className="hidden items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[10px] text-zinc-500 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-400 md:inline-flex"
-            >
-              {socketConnected ? (
-                <>
-                  <Wifi className="h-3 w-3 text-emerald-500" />
-                  <span>Live</span>
-                </>
-              ) : (
-                <>
-                  <WifiOff className="h-3 w-3 text-zinc-400" />
-                  <span>Syncing</span>
-                </>
-              )}
-            </div>
-
-            {canInvite && (
-              <button
-                type="button"
-                onClick={() => setInviteModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-zinc-800"
-              >
-                <UserPlus className="h-3.5 w-3.5 text-[#6366F1]" />
-                <span className="hidden sm:inline">Invite</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setCreateModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#6366F1] px-3 py-1.5 text-xs font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">New Workspace</span>
-            </button>
-          </div>
-        </header>
-
-        {/* Main Workspace Canvas */}
         <main className="min-h-0 flex-1 overflow-auto p-5 sm:p-6">
           {children}
         </main>

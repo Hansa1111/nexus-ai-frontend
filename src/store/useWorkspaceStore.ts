@@ -7,6 +7,7 @@ import type {
   Column,
   DashboardTab,
   Task,
+  TaskComment,
   TaskPriority,
   WorkspaceDetail,
   WorkspaceMember,
@@ -14,9 +15,52 @@ import type {
   WorkspaceSummary,
 } from "@/types";
 
+export type AiCoPilotSubTab = "notes" | "radar";
+
+export const getDefaultTabForRole = (role: WorkspaceRole): DashboardTab => {
+  switch (role) {
+    case "ADMIN":
+      return "admin-control";
+    case "MANAGER":
+      return "manager-hub";
+    case "MEMBER":
+    default:
+      return "member-focus";
+  }
+};
+
+export const isTabAllowedForRole = (
+  tab: DashboardTab,
+  role: WorkspaceRole
+): boolean => {
+  switch (role) {
+    case "ADMIN":
+      return (
+        tab === "admin-control" ||
+        tab === "board" ||
+        tab === "ai-copilot" ||
+        tab === "analytics"
+      );
+    case "MANAGER":
+      return (
+        tab === "manager-hub" ||
+        tab === "board" ||
+        tab === "ai-copilot" ||
+        tab === "analytics"
+      );
+    case "MEMBER":
+      return tab === "member-focus" || tab === "board";
+  }
+};
+
 export interface CreateWorkspacePayload {
   name: string;
   description?: string;
+}
+
+export interface UpdateWorkspacePayload {
+  name?: string;
+  description?: string | null;
 }
 
 export interface InviteMemberPayload {
@@ -60,8 +104,11 @@ interface WorkspaceState {
   activeWorkspace: WorkspaceDetail | null;
   activeBoard: BoardDetail | null;
   members: WorkspaceMember[];
+  onlineUserIds: string[];
   activityLogs: ActivityLog[];
+  taskCommentsByTaskId: Record<string, TaskComment[]>;
   activeTab: DashboardTab;
+  aiCoPilotSubTab: AiCoPilotSubTab;
   isFetchingWorkspaces: boolean;
   hasFetchedWorkspaces: boolean;
   isHydratedFromCache: boolean;
@@ -72,23 +119,43 @@ interface WorkspaceState {
 
   hydrateFromCache: () => boolean;
   setActiveTab: (tab: DashboardTab) => void;
+  setAiCoPilotSubTab: (subTab: AiCoPilotSubTab) => void;
+  openAiCoPilot: (subTab: AiCoPilotSubTab) => void;
   fetchWorkspaces: (options?: { silent?: boolean }) => Promise<WorkspaceSummary[]>;
   selectWorkspace: (
     workspaceId: string,
-    options?: { knownBoardId?: string | null; silent?: boolean }
+    options?: {
+      knownBoardId?: string | null;
+      silent?: boolean;
+      preserveTab?: boolean;
+    }
   ) => Promise<void>;
   fetchBoard: (boardId: string, options?: { silent?: boolean }) => Promise<void>;
   createWorkspace: (payload: CreateWorkspacePayload) => Promise<WorkspaceSummary>;
+  updateWorkspace: (
+    workspaceId: string,
+    payload: UpdateWorkspacePayload
+  ) => Promise<WorkspaceSummary>;
   inviteMember: (
     workspaceId: string,
     payload: InviteMemberPayload
   ) => Promise<WorkspaceMember>;
+  updateMemberRole: (
+    workspaceId: string,
+    memberId: string,
+    role: WorkspaceRole
+  ) => Promise<WorkspaceMember>;
+  removeMember: (workspaceId: string, memberId: string) => Promise<void>;
+  setOnlineUserIds: (workspaceId: string | undefined, userIds: string[]) => void;
 
-  // Board, Column & Task CRUD + Optimistic DnD
+  // Board, Column & Task CRUD + Optimistic DnD + Time & Comments
   createColumn: (boardId: string, title: string) => Promise<Column>;
+  deleteColumn: (boardId: string, columnId: string) => Promise<void>;
   createTask: (payload: CreateTaskPayload) => Promise<Task>;
   updateTask: (taskId: string, payload: UpdateTaskPayload) => Promise<Task>;
   deleteTask: (taskId: string, columnId: string) => Promise<void>;
+  logTaskTime: (taskId: string, hours: number) => Promise<Task>;
+  setTaskComments: (taskId: string, comments: TaskComment[]) => void;
   moveTaskOptimistic: (payload: MoveTaskOptimisticPayload) => Promise<void>;
 
   // Real-time Socket.io state updaters (idempotent / deduplicated)
@@ -103,13 +170,33 @@ interface WorkspaceState {
     columnId: string;
     taskId: string;
   }) => void;
+  handleTaskCommented: (payload: {
+    workspaceId?: string;
+    boardId?: string;
+    taskId: string;
+    comment: TaskComment;
+  }) => void;
   handleColumnUpdated: (payload: {
     action: string;
     boardId: string;
-    column: Column;
+    column?: Column;
+    columnId?: string;
   }) => void;
   handleBoardRefreshed: (payload: { boardId: string }) => void;
   handleActivityCreated: (activity: ActivityLog) => void;
+  handleWorkspaceUpdated: (payload: {
+    workspaceId: string;
+    workspace: Partial<WorkspaceSummary>;
+  }) => void;
+  handleMemberRoleUpdated: (payload: {
+    workspaceId: string;
+    member: WorkspaceMember;
+  }) => void;
+  handleMemberRemoved: (payload: {
+    workspaceId: string;
+    memberId: string;
+    userId: string;
+  }) => void;
 
   reset: () => void;
 }
@@ -139,14 +226,20 @@ const reconcileTaskIntoBoard = (board: BoardDetail, task: Task): BoardDetail => 
         existingInCol &&
         existingInCol.updatedAt === task.updatedAt &&
         existingInCol.order === task.order &&
-        existingInCol.columnId === task.columnId
+        existingInCol.columnId === task.columnId &&
+        existingInCol.loggedHours === task.loggedHours
       ) {
         return column;
       }
 
       changed = true;
       const withoutTask = column.tasks.filter((t) => t.id !== task.id);
-      const nextTasks = sortTasks([...withoutTask, task]);
+      const mergedTask: Task = {
+        ...existingInCol,
+        ...task,
+        _count: task._count ?? existingInCol?._count,
+      };
+      const nextTasks = sortTasks([...withoutTask, mergedTask]);
       return { ...column, tasks: nextTasks };
     }
 
@@ -215,7 +308,6 @@ const removeTaskFromBoard = (
 
     if (hasTask) changed = true;
 
-    // Clear blockedByTask reference on any dependent cards
     let depCleared = false;
     nextTasks = nextTasks.map((t) => {
       if (t.blockedByTaskId === taskId || t.blockedByTask?.id === taskId) {
@@ -326,8 +418,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeWorkspace: null,
   activeBoard: null,
   members: [],
+  onlineUserIds: [],
   activityLogs: [],
+  taskCommentsByTaskId: {},
   activeTab: "board",
+  aiCoPilotSubTab: "notes",
   isFetchingWorkspaces: true,
   hasFetchedWorkspaces: false,
   isHydratedFromCache: false,
@@ -351,6 +446,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       cached.activeWorkspace && cached.activeBoard
     );
 
+    const roleDefaultTab = cached.activeWorkspace
+      ? getDefaultTabForRole(cached.activeWorkspace.role)
+      : "board";
+
     set({
       workspaces: cached.workspaces,
       activeWorkspaceId:
@@ -359,6 +458,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       activeBoard: cached.activeBoard,
       members: cached.members,
       activityLogs: cached.activityLogs,
+      activeTab: roleDefaultTab,
       isHydratedFromCache: true,
       hasFetchedWorkspaces: hasFullActiveState,
       isFetchingWorkspaces: !hasFullActiveState,
@@ -368,7 +468,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     return hasFullActiveState;
   },
 
-  setActiveTab: (tab) => set({ activeTab: tab }),
+  setActiveTab: (tab) => {
+    const role = get().activeWorkspace?.role;
+    if (role && !isTabAllowedForRole(tab, role)) {
+      set({ activeTab: getDefaultTabForRole(role) });
+      return;
+    }
+    set({ activeTab: tab });
+  },
+
+  setAiCoPilotSubTab: (subTab) => set({ aiCoPilotSubTab: subTab }),
+
+  openAiCoPilot: (subTab) => {
+    const role = get().activeWorkspace?.role;
+    if (role && !isTabAllowedForRole("ai-copilot", role)) {
+      return;
+    }
+    set({ aiCoPilotSubTab: subTab, activeTab: "ai-copilot" });
+  },
 
   fetchWorkspaces: async (options) => {
     if (inFlightWorkspacesRequest) {
@@ -400,6 +517,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             activeWorkspace: null,
             activeBoard: null,
             members: [],
+            onlineUserIds: [],
             activityLogs: [],
           });
           return workspaces;
@@ -415,6 +533,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             ? workspaces.find((ws) => ws.id === preferredId)
             : undefined) ?? workspaces[0];
 
+        const sameWorkspaceAsLoaded =
+          get().activeWorkspace?.id === targetWorkspace.id;
+
         await get().selectWorkspace(targetWorkspace.id, {
           knownBoardId:
             targetWorkspace.primaryBoardId ??
@@ -422,6 +543,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
               ? get().activeBoard?.id
               : null),
           silent,
+          preserveTab: sameWorkspaceAsLoaded,
         });
 
         return workspaces;
@@ -447,6 +569,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return existingInFlight;
     }
 
+    const previousWorkspaceId = get().activeWorkspace?.id ?? null;
+    const isSwitchingWorkspace =
+      previousWorkspaceId !== null && previousWorkspaceId !== workspaceId;
+
     saveActiveWorkspaceId(workspaceId);
 
     const silent =
@@ -457,9 +583,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       );
 
     if (!silent) {
-      set({ activeWorkspaceId: workspaceId, isLoadingWorkspaceDetail: true });
+      set({
+        activeWorkspaceId: workspaceId,
+        isLoadingWorkspaceDetail: true,
+        ...(isSwitchingWorkspace ? { onlineUserIds: [] } : {}),
+      });
     } else {
-      set({ activeWorkspaceId: workspaceId });
+      set({
+        activeWorkspaceId: workspaceId,
+        ...(isSwitchingWorkspace ? { onlineUserIds: [] } : {}),
+      });
     }
 
     const knownBoardId =
@@ -467,10 +600,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       get().workspaces.find((ws) => ws.id === workspaceId)?.primaryBoardId ??
       null;
 
+    const resolveNextTab = (role: WorkspaceRole): DashboardTab => {
+      const currentTab = get().activeTab;
+      if (
+        options?.preserveTab &&
+        !isSwitchingWorkspace &&
+        isTabAllowedForRole(currentTab, role)
+      ) {
+        return currentTab;
+      }
+      return getDefaultTabForRole(role);
+    };
+
     const request = (async (): Promise<void> => {
       try {
         if (knownBoardId) {
-          // Parallelize workspace details + primary board load to eliminate sequential waterfall
           const [workspaceRes, boardRes] = await Promise.all([
             api.get<ApiSuccessResponse<{ workspace: WorkspaceDetail }>>(
               `/workspaces/${workspaceId}`
@@ -490,6 +634,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             activeWorkspace: workspace,
             members: workspace.members ?? [],
             activityLogs: workspace.activityLogs ?? [],
+            activeTab: resolveNextTab(workspace.role),
             ...(board ? { activeBoard: board } : {}),
             isLoadingWorkspaceDetail: false,
             isLoadingBoard: false,
@@ -516,6 +661,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           activeWorkspace: workspace,
           members: workspace.members ?? [],
           activityLogs: workspace.activityLogs ?? [],
+          activeTab: resolveNextTab(workspace.role),
           isLoadingWorkspaceDetail: false,
         });
 
@@ -589,6 +735,19 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
+  updateWorkspace: async (workspaceId, payload) => {
+    try {
+      const response = await api.patch<
+        ApiSuccessResponse<{ workspace: WorkspaceSummary }>
+      >(`/workspaces/${workspaceId}`, payload);
+      const updated = response.data.data.workspace;
+      get().handleWorkspaceUpdated({ workspaceId, workspace: updated });
+      return updated;
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Failed to update workspace"));
+    }
+  },
+
   inviteMember: async (workspaceId, payload) => {
     try {
       const response = await api.post<
@@ -626,6 +785,48 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 
+  updateMemberRole: async (workspaceId, memberId, role) => {
+    try {
+      const response = await api.patch<
+        ApiSuccessResponse<{ member: WorkspaceMember }>
+      >(`/workspaces/${workspaceId}/members/${memberId}/role`, { role });
+      const updatedMember = response.data.data.member;
+      get().handleMemberRoleUpdated({ workspaceId, member: updatedMember });
+      return updatedMember;
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Failed to update member role"));
+    }
+  },
+
+  removeMember: async (workspaceId, memberId) => {
+    try {
+      const response = await api.delete<
+        ApiSuccessResponse<{ removedMemberId: string; removedUserId: string }>
+      >(`/workspaces/${workspaceId}/members/${memberId}`);
+      const { removedMemberId, removedUserId } = response.data.data;
+      get().handleMemberRemoved({
+        workspaceId,
+        memberId: removedMemberId,
+        userId: removedUserId,
+      });
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Failed to remove member"));
+    }
+  },
+
+  setOnlineUserIds: (workspaceId, userIds) => {
+    set((state) => {
+      if (
+        workspaceId &&
+        state.activeWorkspaceId &&
+        workspaceId !== state.activeWorkspaceId
+      ) {
+        return state;
+      }
+      return { onlineUserIds: Array.from(new Set(userIds)) };
+    });
+  },
+
   createColumn: async (boardId, title) => {
     try {
       const response = await api.post<ApiSuccessResponse<{ column: Column }>>(
@@ -637,6 +838,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return column;
     } catch (err) {
       throw new Error(getApiErrorMessage(err, "Failed to create column"));
+    }
+  },
+
+  deleteColumn: async (boardId, columnId) => {
+    try {
+      await api.delete(`/boards/${boardId}/columns/${columnId}`);
+      get().handleColumnUpdated({ action: "deleted", boardId, columnId });
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Failed to delete column"));
     }
   },
 
@@ -692,7 +902,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       ? cloneBoard(get().activeBoard!)
       : null;
 
-    // Optimistically remove task from board
     set((state) => ({
       inFlightTaskIds: state.inFlightTaskIds.includes(taskId)
         ? state.inFlightTaskIds
@@ -708,13 +917,41 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         inFlightTaskIds: state.inFlightTaskIds.filter((id) => id !== taskId),
       }));
     } catch (err) {
-      // Rollback on failure
       set((state) => ({
         inFlightTaskIds: state.inFlightTaskIds.filter((id) => id !== taskId),
         activeBoard: previousBoard ?? state.activeBoard,
       }));
       throw new Error(getApiErrorMessage(err, "Failed to delete task"));
     }
+  },
+
+  logTaskTime: async (taskId, hours) => {
+    try {
+      const response = await api.post<ApiSuccessResponse<{ task: Task }>>(
+        `/tasks/${taskId}/log-time`,
+        { hours }
+      );
+      const task = response.data.data.task;
+
+      set((state) => ({
+        activeBoard: state.activeBoard
+          ? reconcileTaskIntoBoard(state.activeBoard, task)
+          : null,
+      }));
+
+      return task;
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Failed to log time"));
+    }
+  },
+
+  setTaskComments: (taskId, comments) => {
+    set((state) => ({
+      taskCommentsByTaskId: {
+        ...state.taskCommentsByTaskId,
+        [taskId]: comments,
+      },
+    }));
   },
 
   moveTaskOptimistic: async ({
@@ -749,7 +986,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     movedTask.columnId = destinationColumnId;
     destCol.tasks.splice(clampedIndex, 0, movedTask);
 
-    // Recompute contiguous order values in affected columns
     sourceCol.tasks = sourceCol.tasks.map((task, idx) => ({
       ...task,
       order: idx,
@@ -761,7 +997,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       }));
     }
 
-    // Also update blockedByTask column status references optimistically across board
     for (const col of optimisticBoard.columns) {
       for (const t of col.tasks) {
         if (t.blockedByTask && t.blockedByTask.id === taskId) {
@@ -798,7 +1033,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           : null,
       }));
     } catch (err) {
-      // Roll back to exact previous state on API failure
       set((state) => ({
         inFlightTaskIds: state.inFlightTaskIds.filter((id) => id !== taskId),
         activeBoard: previousBoard,
@@ -824,7 +1058,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         return state;
       }
 
-      // Avoid overwriting an active optimistic drag/edit initiated by this client
       if (state.inFlightTaskIds.includes(task.id)) {
         return state;
       }
@@ -845,11 +1078,62 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
-  handleColumnUpdated: ({ boardId, column }) => {
+  handleTaskCommented: ({ taskId, comment }) => {
+    set((state) => {
+      const existingList = state.taskCommentsByTaskId[taskId] ?? [];
+      if (existingList.some((c) => c.id === comment.id)) {
+        return state;
+      }
+
+      const nextComments = [...existingList, comment];
+      const nextBoard = state.activeBoard
+        ? {
+            ...state.activeBoard,
+            columns: state.activeBoard.columns.map((col) => ({
+              ...col,
+              tasks: col.tasks.map((task) =>
+                task.id === taskId
+                  ? {
+                      ...task,
+                      _count: {
+                        comments: (task._count?.comments ?? 0) + 1,
+                      },
+                    }
+                  : task
+              ),
+            })),
+          }
+        : null;
+
+      return {
+        taskCommentsByTaskId: {
+          ...state.taskCommentsByTaskId,
+          [taskId]: nextComments,
+        },
+        activeBoard: nextBoard,
+      };
+    });
+  },
+
+  handleColumnUpdated: ({ action, boardId, column, columnId }) => {
     set((state) => {
       if (!state.activeBoard || state.activeBoard.id !== boardId) {
         return state;
       }
+
+      if (action === "deleted" && columnId) {
+        const remaining = state.activeBoard.columns
+          .filter((c) => c.id !== columnId)
+          .map((c, idx) => ({ ...c, order: idx }));
+        return {
+          activeBoard: {
+            ...state.activeBoard,
+            columns: remaining,
+          },
+        };
+      }
+
+      if (!column) return state;
 
       const exists = state.activeBoard.columns.some((c) => c.id === column.id);
       const nextColumns = exists
@@ -900,6 +1184,103 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
+  handleWorkspaceUpdated: ({ workspaceId, workspace }) => {
+    set((state) => ({
+      workspaces: state.workspaces.map((ws) =>
+        ws.id === workspaceId
+          ? {
+              ...ws,
+              name: workspace.name ?? ws.name,
+              description:
+                workspace.description !== undefined
+                  ? workspace.description
+                  : ws.description,
+            }
+          : ws
+      ),
+      activeWorkspace:
+        state.activeWorkspace?.id === workspaceId
+          ? {
+              ...state.activeWorkspace,
+              name: workspace.name ?? state.activeWorkspace.name,
+              description:
+                workspace.description !== undefined
+                  ? workspace.description
+                  : state.activeWorkspace.description,
+            }
+          : state.activeWorkspace,
+    }));
+  },
+
+  handleMemberRoleUpdated: ({ workspaceId, member }) => {
+    set((state) => {
+      const isCurrentWs =
+        state.activeWorkspace?.id === workspaceId ||
+        state.activeWorkspaceId === workspaceId;
+      if (!isCurrentWs) {
+        return state;
+      }
+
+      const updatedMembers = state.members.map((m) =>
+        m.id === member.id ? { ...m, role: member.role } : m
+      );
+
+      return {
+        members: updatedMembers,
+        activeWorkspace: state.activeWorkspace
+          ? {
+              ...state.activeWorkspace,
+              members: updatedMembers,
+            }
+          : null,
+      };
+    });
+  },
+
+  handleMemberRemoved: ({ workspaceId, memberId, userId }) => {
+    set((state) => {
+      const isCurrentWs =
+        state.activeWorkspace?.id === workspaceId ||
+        state.activeWorkspaceId === workspaceId;
+      if (!isCurrentWs) {
+        return state;
+      }
+
+      const updatedMembers = state.members.filter((m) => m.id !== memberId);
+      const nextBoard = state.activeBoard
+        ? {
+            ...state.activeBoard,
+            columns: state.activeBoard.columns.map((col) => ({
+              ...col,
+              tasks: col.tasks.map((t) =>
+                t.assigneeId === userId
+                  ? { ...t, assigneeId: null, assignee: null }
+                  : t
+              ),
+            })),
+          }
+        : null;
+
+      return {
+        members: updatedMembers,
+        onlineUserIds: state.onlineUserIds.filter((id) => id !== userId),
+        workspaces: state.workspaces.map((ws) =>
+          ws.id === workspaceId
+            ? { ...ws, memberCount: updatedMembers.length }
+            : ws
+        ),
+        activeWorkspace: state.activeWorkspace
+          ? {
+              ...state.activeWorkspace,
+              members: updatedMembers,
+              memberCount: updatedMembers.length,
+            }
+          : null,
+        activeBoard: nextBoard,
+      };
+    });
+  },
+
   reset: () => {
     saveActiveWorkspaceId(null);
     clearWorkspaceCache();
@@ -912,8 +1293,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       activeWorkspace: null,
       activeBoard: null,
       members: [],
+      onlineUserIds: [],
       activityLogs: [],
+      taskCommentsByTaskId: {},
       activeTab: "board",
+      aiCoPilotSubTab: "notes",
       isFetchingWorkspaces: true,
       hasFetchedWorkspaces: false,
       isHydratedFromCache: false,

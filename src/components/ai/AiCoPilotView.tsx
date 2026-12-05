@@ -30,8 +30,6 @@ import type {
   TaskPriority,
 } from "@/types";
 
-type CoPilotSubTab = "notes" | "radar";
-
 const SAMPLE_MEETING_NOTES = `Sprint 14 Kickoff — Core Platform
 - First, finalize the PostgreSQL schema migration for webhook delivery logs (urgent, ~4 hours).
 - Once the schema is merged, build the webhook retry worker queue with exponential backoff (~6 hours, high priority).
@@ -55,12 +53,15 @@ export function AiCoPilotView() {
     activeWorkspace,
     activeBoard,
     members,
+    aiCoPilotSubTab,
+    setAiCoPilotSubTab,
     fetchBoard,
     setActiveTab,
     updateTask,
   } = useWorkspaceStore();
 
-  const [subTab, setSubTab] = useState<CoPilotSubTab>("notes");
+  const subTab = aiCoPilotSubTab;
+  const setSubTab = setAiCoPilotSubTab;
 
   // Meeting Notes -> Tasks state
   const [meetingNotes, setMeetingNotes] = useState("");
