@@ -115,11 +115,15 @@ export function AiCoPilotView() {
           boardId: string;
           tasks: ParsedAiTask[];
         }>
-      >("/ai/parse-notes", {
-        workspaceId: activeWorkspace.id,
-        boardId: targetBoardId,
-        meetingNotes: trimmed,
-      });
+      >(
+        "/ai/parse-notes",
+        {
+          workspaceId: activeWorkspace.id,
+          boardId: targetBoardId,
+          meetingNotes: trimmed,
+        },
+        { timeout: 30_000 }
+      );
 
       const extracted = response.data.data.tasks;
       setPreviewTasks(extracted);
@@ -224,7 +228,8 @@ export function AiCoPilotView() {
     setAppliedTaskIds([]);
     try {
       const response = await api.get<ApiSuccessResponse<BurnoutRadarReport>>(
-        `/ai/burnout-radar/${activeWorkspace.id}`
+        `/ai/burnout-radar/${activeWorkspace.id}`,
+        { timeout: 30_000 }
       );
       setRadarReport(response.data.data);
       toast.success("Workspace burnout & bottleneck scan complete");

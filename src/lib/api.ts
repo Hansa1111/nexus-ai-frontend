@@ -37,7 +37,7 @@ export const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 30_000,
+  timeout: 8_000,
 });
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {

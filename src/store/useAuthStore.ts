@@ -35,6 +35,8 @@ interface AuthState {
   clearError: () => void;
 }
 
+let inFlightFetchMe: Promise<User | null> | null = null;
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -89,24 +91,57 @@ export const useAuthStore = create<AuthState>()(
         const token = get().token;
         if (!token) return null;
 
-        set({ isLoading: true, error: null });
-        try {
-          const response = await api.get<ApiSuccessResponse<{ user: User }>>(
-            "/auth/me"
-          );
-          const { user } = response.data.data;
-          set({ user, isLoading: false });
-          return user;
-        } catch (err) {
-          const message = getApiErrorMessage(err, "Session expired");
-          set({ user: null, token: null, isLoading: false, error: message });
-          disconnectSocket();
-          useWorkspaceStore.getState().reset();
-          return null;
+        if (inFlightFetchMe) {
+          return inFlightFetchMe;
         }
+
+        const hasCachedUser = Boolean(get().user);
+        if (!hasCachedUser) {
+          set({ isLoading: true, error: null });
+        }
+
+        const request = (async (): Promise<User | null> => {
+          try {
+            const response = await api.get<ApiSuccessResponse<{ user: User }>>(
+              "/auth/me"
+            );
+            const { user } = response.data.data;
+            set({ user, isLoading: false, error: null });
+            return user;
+          } catch (err) {
+            const message = getApiErrorMessage(err, "Session expired");
+            const isUnauthorized =
+              typeof err === "object" &&
+              err !== null &&
+              "response" in err &&
+              (err as { response?: { status?: number } }).response?.status ===
+                401;
+
+            if (isUnauthorized || !hasCachedUser) {
+              set({
+                user: null,
+                token: null,
+                isLoading: false,
+                error: message,
+              });
+              disconnectSocket();
+              useWorkspaceStore.getState().reset();
+              return null;
+            }
+
+            set({ isLoading: false });
+            return get().user;
+          } finally {
+            inFlightFetchMe = null;
+          }
+        })();
+
+        inFlightFetchMe = request;
+        return request;
       },
 
       logout: () => {
+        inFlightFetchMe = null;
         disconnectSocket();
         useWorkspaceStore.getState().reset();
         set({ user: null, token: null, isLoading: false, error: null });

@@ -21,6 +21,7 @@ export interface WorkspaceSummary {
   joinedAt?: string;
   memberCount: number;
   boardCount?: number;
+  primaryBoardId?: string | null;
 }
 
 export interface WorkspaceMember {

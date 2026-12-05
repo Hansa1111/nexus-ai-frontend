@@ -12,6 +12,11 @@ import { useWorkspaceSocket } from "@/hooks/useWorkspaceSocket";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
+// Prevent React StrictMode double-mount from firing duplicate bootstrap requests
+let lastBootstrappedToken: string | null = null;
+let lastBootstrappedAt = 0;
+const BOOTSTRAP_DEDUPE_WINDOW_MS = 2_000;
+
 export default function DashboardLayout({
   children,
 }: {
@@ -19,8 +24,13 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const { token, isHydrated, fetchMe } = useAuthStore();
-  const { activeWorkspace, activeBoard, activeTab, fetchWorkspaces } =
-    useWorkspaceStore();
+  const {
+    activeWorkspace,
+    activeBoard,
+    activeTab,
+    hydrateFromCache,
+    fetchWorkspaces,
+  } = useWorkspaceStore();
 
   const { isConnected: socketConnected } = useWorkspaceSocket();
 
@@ -32,26 +42,44 @@ export default function DashboardLayout({
   useEffect(() => {
     if (!isHydrated) return;
     if (!token) {
+      lastBootstrappedToken = null;
       router.replace("/login");
     }
   }, [isHydrated, token, router]);
 
-  // Bootstrap user profile & workspaces once authenticated
+  // Instant 0ms cache hydration + parallel background revalidation (deduplicated across StrictMode)
   useEffect(() => {
     if (!isHydrated || !token) return;
 
+    const hasCachedBoard = hydrateFromCache();
+
+    const now = Date.now();
+    if (
+      lastBootstrappedToken === token &&
+      now - lastBootstrappedAt < BOOTSTRAP_DEDUPE_WINDOW_MS
+    ) {
+      return;
+    }
+    lastBootstrappedToken = token;
+    lastBootstrappedAt = now;
+
     let cancelled = false;
     const bootstrap = async () => {
-      const profile = await fetchMe();
-      if (!profile || cancelled) return;
-      try {
-        await fetchWorkspaces();
-      } catch (err) {
-        if (!cancelled) {
-          toast.error(
-            err instanceof Error ? err.message : "Failed to load workspaces"
-          );
-        }
+      const [, workspacesResult] = await Promise.allSettled([
+        fetchMe(),
+        fetchWorkspaces({ silent: hasCachedBoard }),
+      ]);
+
+      if (
+        !cancelled &&
+        workspacesResult.status === "rejected" &&
+        !hasCachedBoard
+      ) {
+        toast.error(
+          workspacesResult.reason instanceof Error
+            ? workspacesResult.reason.message
+            : "Failed to load workspaces"
+        );
       }
     };
 
@@ -59,7 +87,7 @@ export default function DashboardLayout({
     return () => {
       cancelled = true;
     };
-  }, [isHydrated, token, fetchMe, fetchWorkspaces]);
+  }, [isHydrated, token, hydrateFromCache, fetchMe, fetchWorkspaces]);
 
   if (!isHydrated || !token) {
     return (

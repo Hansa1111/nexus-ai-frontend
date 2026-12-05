@@ -1,32 +1,112 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { FolderPlus, Loader2 } from "lucide-react";
+import { FolderPlus } from "lucide-react";
 import { AiCoPilotView } from "@/components/ai/AiCoPilotView";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
+const SKELETON_COLUMNS = [3, 2, 2, 1] as const;
+
+function DashboardBoardSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading workspace"
+      className="flex h-full flex-col gap-4 animate-pulse"
+    >
+      {/* Board Header & Filter Pills Skeleton */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="h-5 w-32 rounded-md bg-zinc-200 dark:bg-zinc-800/90" />
+          <div className="h-7 w-24 rounded-full border border-zinc-200 bg-zinc-100 dark:border-[#27272A] dark:bg-[#18181B]" />
+          <div className="h-7 w-24 rounded-full border border-zinc-200 bg-zinc-100 dark:border-[#27272A] dark:bg-[#18181B]" />
+          <div className="h-7 w-28 rounded-full border border-zinc-200 bg-zinc-100 dark:border-[#27272A] dark:bg-[#18181B]" />
+          <div className="h-7 w-20 rounded-full border border-zinc-200 bg-zinc-100 dark:border-[#27272A] dark:bg-[#18181B]" />
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="h-8 w-20 rounded-lg border border-zinc-200 bg-zinc-100 dark:border-[#27272A] dark:bg-[#18181B]" />
+          <div className="h-8 w-24 rounded-lg bg-[#6366F1]/30" />
+        </div>
+      </div>
+
+      {/* 4 Kanban Columns Skeleton */}
+      <div className="flex min-h-0 flex-1 items-start gap-4 overflow-x-auto pb-4">
+        {SKELETON_COLUMNS.map((cardCount, colIndex) => (
+          <div
+            key={colIndex}
+            className="flex w-80 shrink-0 flex-col rounded-xl border border-zinc-200 bg-zinc-50/75 dark:border-[#27272A] dark:bg-[#111114]"
+          >
+            {/* Column Header */}
+            <div className="flex items-center justify-between border-b border-zinc-200/80 px-3.5 py-3 dark:border-[#27272A]">
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                <div className="h-3.5 w-24 rounded bg-zinc-200 dark:bg-zinc-800" />
+                <div className="h-4 w-6 rounded bg-zinc-200/80 dark:bg-zinc-800/80" />
+              </div>
+              <div className="h-5 w-5 rounded bg-zinc-200/70 dark:bg-zinc-800/70" />
+            </div>
+
+            {/* Shimmer Task Cards */}
+            <div className="space-y-2.5 p-3">
+              {Array.from({ length: cardCount }).map((_, cardIndex) => (
+                <div
+                  key={cardIndex}
+                  className="rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-[#27272A] dark:bg-[#18181B]"
+                >
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <div className="h-3 w-14 rounded bg-zinc-200 dark:bg-zinc-800" />
+                    <div className="h-4 w-16 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                  </div>
+                  <div className="h-4 w-5/6 rounded bg-zinc-200 dark:bg-zinc-800" />
+                  <div className="mt-1.5 h-3 w-2/3 rounded bg-zinc-100 dark:bg-zinc-800/60" />
+                  <div className="mt-3.5 flex items-center justify-between border-t border-zinc-100 pt-2.5 dark:border-[#27272A]/80">
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-4 w-10 rounded bg-zinc-100 dark:bg-zinc-800/70" />
+                      <div className="h-4 w-14 rounded bg-zinc-100 dark:bg-zinc-800/70" />
+                    </div>
+                    <div className="h-5 w-5 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
-  const { workspaces, activeWorkspace, activeTab, isLoadingWorkspaces } =
-    useWorkspaceStore();
+  const {
+    workspaces,
+    activeWorkspace,
+    activeTab,
+    isFetchingWorkspaces,
+    hasFetchedWorkspaces,
+    hydrateFromCache,
+  } = useWorkspaceStore();
 
   const [createOpen, setCreateOpen] = useState(false);
 
-  if (isLoadingWorkspaces) {
-    return (
-      <div className="flex h-full min-h-[320px] items-center justify-center">
-        <div className="flex items-center gap-2.5 text-sm text-zinc-500 dark:text-zinc-400">
-          <Loader2 className="h-4 w-4 animate-spin text-[#6366F1]" />
-          <span>Loading your workspaces...</span>
-        </div>
-      </div>
-    );
+  // Immediately hydrate cached workspace/board snapshot on mount (0ms SWR render)
+  useEffect(() => {
+    hydrateFromCache();
+  }, [hydrateFromCache]);
+
+  // Never flash the empty state while workspaces are still loading or being restored
+  if (
+    !activeWorkspace &&
+    (isFetchingWorkspaces || !hasFetchedWorkspaces || workspaces.length > 0)
+  ) {
+    return <DashboardBoardSkeleton />;
   }
 
-  if (workspaces.length === 0 || !activeWorkspace) {
+  // Only show empty state once fetch completed and user genuinely has 0 workspaces
+  if (hasFetchedWorkspaces && workspaces.length === 0) {
     return (
       <>
         <div className="flex h-full min-h-[420px] items-center justify-center">
