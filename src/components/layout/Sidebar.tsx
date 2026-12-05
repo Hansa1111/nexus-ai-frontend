@@ -58,12 +58,18 @@ export function Sidebar({
     workspaces,
     activeWorkspace,
     members,
+    onlineUserIds,
     activeTab,
     isFetchingWorkspaces,
     hasFetchedWorkspaces,
     setActiveTab,
     selectWorkspace,
   } = useWorkspaceStore();
+
+  const onlineUserSet = new Set(onlineUserIds);
+  const onlineMemberCount = members.filter((m) =>
+    onlineUserSet.has(m.user.id)
+  ).length;
 
   const isBootstrappingWorkspace =
     isFetchingWorkspaces || !hasFetchedWorkspaces;
@@ -311,20 +317,28 @@ export function Sidebar({
       <div className="mt-5 flex min-h-0 flex-1 flex-col border-t border-zinc-200 px-3 pt-4 dark:border-[#27272A]">
         {!collapsed ? (
           <>
-            <div className="mb-2 flex items-center justify-between px-2">
-              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                <Users className="h-3 w-3" />
-                <span>Team ({members.length})</span>
+            <div className="mb-2 flex items-center justify-between gap-1.5 px-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                  <Users className="h-3 w-3 shrink-0" />
+                  <span>Team ({members.length})</span>
+                </div>
+                {onlineMemberCount > 0 && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-medium text-emerald-600 dark:text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] shadow-[0_0_6px_rgba(16,185,129,0.85)]" />
+                    {onlineMemberCount} online
+                  </span>
+                )}
               </div>
               {canInvite && (
                 <button
                   type="button"
                   onClick={onOpenInviteMember}
-                  title="Invite Member"
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#6366F1] transition-colors hover:bg-[#6366F1]/12"
+                  title="Manage Team & Invite"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#6366F1] transition-colors hover:bg-[#6366F1]/12"
                 >
                   <UserPlus className="h-3 w-3" />
-                  <span>Invite</span>
+                  <span>{activeWorkspace?.role === "ADMIN" ? "Manage" : "Invite"}</span>
                 </button>
               )}
             </div>
@@ -345,22 +359,28 @@ export function Sidebar({
                   No members loaded.
                 </p>
               ) : (
-                members.map((member) => (
-                  <div
-                    key={member.id}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-zinc-100/80 dark:hover:bg-zinc-800/40"
-                  >
-                    <Avatar
-                      name={member.user.name}
-                      avatarUrl={member.user.avatarUrl}
-                      size="xs"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-xs text-zinc-700 dark:text-zinc-300">
-                      {member.user.name}
-                    </span>
-                    <RoleBadge role={member.role} />
-                  </div>
-                ))
+                members.map((member) => {
+                  const isOnline = onlineUserSet.has(member.user.id);
+                  return (
+                    <button
+                      key={member.id}
+                      type="button"
+                      onClick={onOpenInviteMember}
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-zinc-100/80 dark:hover:bg-zinc-800/40"
+                    >
+                      <Avatar
+                        name={member.user.name}
+                        avatarUrl={member.user.avatarUrl}
+                        size="xs"
+                        isOnline={isOnline}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-xs text-zinc-700 dark:text-zinc-300">
+                        {member.user.name}
+                      </span>
+                      <RoleBadge role={member.role} />
+                    </button>
+                  );
+                })
               )}
             </div>
           </>
@@ -370,7 +390,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onOpenInviteMember}
-                title="Invite Member"
+                title="Manage Team & Invite"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6366F1] transition-colors hover:bg-[#6366F1]/12"
               >
                 <UserPlus className="h-4 w-4" />
@@ -383,6 +403,7 @@ export function Sidebar({
                   name={member.user.name}
                   avatarUrl={member.user.avatarUrl}
                   size="xs"
+                  isOnline={onlineUserSet.has(member.user.id)}
                 />
               ))}
             </div>

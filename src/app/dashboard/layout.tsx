@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
 import { InviteMemberModal } from "@/components/modals/InviteMemberModal";
+import { Avatar } from "@/components/ui/Avatar";
 import { RoleBadge } from "@/components/ui/Badge";
 import { useWorkspaceSocket } from "@/hooks/useWorkspaceSocket";
 import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
@@ -34,6 +35,8 @@ export default function DashboardLayout({
   const {
     activeWorkspace,
     activeBoard,
+    members,
+    onlineUserIds,
     activeTab,
     hydrateFromCache,
     fetchWorkspaces,
@@ -155,6 +158,9 @@ export default function DashboardLayout({
   const canInvite =
     activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER";
 
+  const onlineUserSet = new Set(onlineUserIds);
+  const onlineMembers = members.filter((m) => onlineUserSet.has(m.user.id));
+
   const tabTitles: Record<typeof activeTab, string> = {
     board: activeBoard?.title ?? "Kanban Board",
     "ai-copilot": "AI Co-Pilot",
@@ -192,6 +198,34 @@ export default function DashboardLayout({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {/* Online Presence Avatars + Counter Badge */}
+            {activeWorkspace && (
+              <button
+                type="button"
+                onClick={() => setInviteModalOpen(true)}
+                title="View workspace team & online presence"
+                className="hidden items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 py-1 pl-2 pr-2.5 transition-colors hover:bg-emerald-500/15 md:inline-flex"
+              >
+                {onlineMembers.length > 0 && (
+                  <div className="flex -space-x-1.5">
+                    {onlineMembers.slice(0, 4).map((member) => (
+                      <Avatar
+                        key={member.id}
+                        name={member.user.name}
+                        avatarUrl={member.user.avatarUrl}
+                        size="xs"
+                        isOnline
+                      />
+                    ))}
+                  </div>
+                )}
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]" />
+                  <span>{onlineMembers.length} online</span>
+                </span>
+              </button>
+            )}
+
             {/* Live Socket Indicator */}
             <div
               title={
@@ -199,11 +233,11 @@ export default function DashboardLayout({
                   ? "Connected to real-time workspace sync"
                   : "Real-time sync connecting"
               }
-              className="hidden items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[10px] text-zinc-500 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-400 md:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[10px] text-zinc-500 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-400 lg:inline-flex"
             >
               {socketConnected ? (
                 <>
-                  <Wifi className="h-3 w-3 text-emerald-500" />
+                  <Wifi className="h-3 w-3 text-[#10B981]" />
                   <span>Live</span>
                 </>
               ) : (
@@ -221,7 +255,9 @@ export default function DashboardLayout({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
                 <UserPlus className="h-3.5 w-3.5 text-[#6366F1]" />
-                <span className="hidden sm:inline">Invite</span>
+                <span className="hidden sm:inline">
+                  {activeWorkspace?.role === "ADMIN" ? "Team & Invite" : "Invite"}
+                </span>
               </button>
             )}
 

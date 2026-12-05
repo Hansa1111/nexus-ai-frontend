@@ -10,7 +10,7 @@ import {
 } from "@/lib/socket";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
-import type { ActivityLog, Column, Task } from "@/types";
+import type { ActivityLog, Column, Task, WorkspaceMember } from "@/types";
 
 export function useWorkspaceSocket(): { isConnected: boolean } {
   const token = useAuthStore((state) => state.token);
@@ -39,6 +39,7 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
 
     const onDisconnect = () => {
       setIsConnected(false);
+      useWorkspaceStore.getState().setOnlineUserIds(undefined, []);
     };
 
     const onTaskCreated = (payload: { boardId: string; task: Task }) => {
@@ -77,6 +78,35 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
       useWorkspaceStore.getState().handleActivityCreated(activity);
     };
 
+    const onPresenceUpdate = (payload: {
+      workspaceId?: string;
+      onlineUserIds: string[];
+    }) => {
+      if (Array.isArray(payload?.onlineUserIds)) {
+        useWorkspaceStore
+          .getState()
+          .setOnlineUserIds(payload.workspaceId, payload.onlineUserIds);
+      }
+    };
+
+    const onWorkspaceJoined = (payload: {
+      workspaceId?: string;
+      onlineUserIds?: string[];
+    }) => {
+      if (Array.isArray(payload?.onlineUserIds)) {
+        useWorkspaceStore
+          .getState()
+          .setOnlineUserIds(payload.workspaceId, payload.onlineUserIds);
+      }
+    };
+
+    const onMemberRoleUpdated = (payload: {
+      workspaceId: string;
+      member: WorkspaceMember;
+    }) => {
+      useWorkspaceStore.getState().handleMemberRoleUpdated(payload);
+    };
+
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
     socket.on(SOCKET_EVENTS.TASK_CREATED, onTaskCreated);
@@ -85,6 +115,9 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
     socket.on(SOCKET_EVENTS.COLUMN_UPDATED, onColumnUpdated);
     socket.on(SOCKET_EVENTS.BOARD_REFRESHED, onBoardRefreshed);
     socket.on(SOCKET_EVENTS.ACTIVITY_CREATED, onActivityCreated);
+    socket.on(SOCKET_EVENTS.PRESENCE_UPDATE, onPresenceUpdate);
+    socket.on(SOCKET_EVENTS.WORKSPACE_JOINED, onWorkspaceJoined);
+    socket.on(SOCKET_EVENTS.MEMBER_ROLE_UPDATED, onMemberRoleUpdated);
 
     if (socket.connected) {
       onConnect();
@@ -103,6 +136,9 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
       socket.off(SOCKET_EVENTS.COLUMN_UPDATED, onColumnUpdated);
       socket.off(SOCKET_EVENTS.BOARD_REFRESHED, onBoardRefreshed);
       socket.off(SOCKET_EVENTS.ACTIVITY_CREATED, onActivityCreated);
+      socket.off(SOCKET_EVENTS.PRESENCE_UPDATE, onPresenceUpdate);
+      socket.off(SOCKET_EVENTS.WORKSPACE_JOINED, onWorkspaceJoined);
+      socket.off(SOCKET_EVENTS.MEMBER_ROLE_UPDATED, onMemberRoleUpdated);
       disconnectSocket();
       setIsConnected(false);
     };
@@ -125,4 +161,3 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
 
   return { isConnected };
 }
-

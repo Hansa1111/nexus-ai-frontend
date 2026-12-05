@@ -60,6 +60,7 @@ interface WorkspaceState {
   activeWorkspace: WorkspaceDetail | null;
   activeBoard: BoardDetail | null;
   members: WorkspaceMember[];
+  onlineUserIds: string[];
   activityLogs: ActivityLog[];
   activeTab: DashboardTab;
   isFetchingWorkspaces: boolean;
@@ -83,6 +84,12 @@ interface WorkspaceState {
     workspaceId: string,
     payload: InviteMemberPayload
   ) => Promise<WorkspaceMember>;
+  updateMemberRole: (
+    workspaceId: string,
+    memberId: string,
+    role: WorkspaceRole
+  ) => Promise<WorkspaceMember>;
+  setOnlineUserIds: (workspaceId: string | undefined, userIds: string[]) => void;
 
   // Board, Column & Task CRUD + Optimistic DnD
   createColumn: (boardId: string, title: string) => Promise<Column>;
@@ -110,6 +117,10 @@ interface WorkspaceState {
   }) => void;
   handleBoardRefreshed: (payload: { boardId: string }) => void;
   handleActivityCreated: (activity: ActivityLog) => void;
+  handleMemberRoleUpdated: (payload: {
+    workspaceId: string;
+    member: WorkspaceMember;
+  }) => void;
 
   reset: () => void;
 }
@@ -326,6 +337,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   activeWorkspace: null,
   activeBoard: null,
   members: [],
+  onlineUserIds: [],
   activityLogs: [],
   activeTab: "board",
   isFetchingWorkspaces: true,
@@ -447,6 +459,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return existingInFlight;
     }
 
+    const isSwitchingWorkspace =
+      get().activeWorkspaceId !== null &&
+      get().activeWorkspaceId !== workspaceId;
+
     saveActiveWorkspaceId(workspaceId);
 
     const silent =
@@ -457,9 +473,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       );
 
     if (!silent) {
-      set({ activeWorkspaceId: workspaceId, isLoadingWorkspaceDetail: true });
+      set({
+        activeWorkspaceId: workspaceId,
+        isLoadingWorkspaceDetail: true,
+        ...(isSwitchingWorkspace ? { onlineUserIds: [] } : {}),
+      });
     } else {
-      set({ activeWorkspaceId: workspaceId });
+      set({
+        activeWorkspaceId: workspaceId,
+        ...(isSwitchingWorkspace ? { onlineUserIds: [] } : {}),
+      });
     }
 
     const knownBoardId =
@@ -624,6 +647,33 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     } catch (err) {
       throw new Error(getApiErrorMessage(err, "Failed to invite member"));
     }
+  },
+
+  updateMemberRole: async (workspaceId, memberId, role) => {
+    try {
+      const response = await api.patch<
+        ApiSuccessResponse<{ member: WorkspaceMember }>
+      >(`/workspaces/${workspaceId}/members/${memberId}/role`, { role });
+      const updatedMember = response.data.data.member;
+      get().handleMemberRoleUpdated({ workspaceId, member: updatedMember });
+      return updatedMember;
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Failed to update member role"));
+    }
+  },
+
+  setOnlineUserIds: (workspaceId, userIds) => {
+    set((state) => {
+      if (
+        workspaceId &&
+        state.activeWorkspaceId &&
+        workspaceId !== state.activeWorkspaceId
+      ) {
+        return state;
+      }
+      const uniqueIds = Array.from(new Set(userIds));
+      return { onlineUserIds: uniqueIds };
+    });
   },
 
   createColumn: async (boardId, title) => {
@@ -900,6 +950,31 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
+  handleMemberRoleUpdated: ({ workspaceId, member }) => {
+    set((state) => {
+      const isCurrentWs =
+        state.activeWorkspace?.id === workspaceId ||
+        state.activeWorkspaceId === workspaceId;
+      if (!isCurrentWs) {
+        return state;
+      }
+
+      const updatedMembers = state.members.map((m) =>
+        m.id === member.id ? { ...m, role: member.role } : m
+      );
+
+      return {
+        members: updatedMembers,
+        activeWorkspace: state.activeWorkspace
+          ? {
+              ...state.activeWorkspace,
+              members: updatedMembers,
+            }
+          : null,
+      };
+    });
+  },
+
   reset: () => {
     saveActiveWorkspaceId(null);
     clearWorkspaceCache();
@@ -912,6 +987,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       activeWorkspace: null,
       activeBoard: null,
       members: [],
+      onlineUserIds: [],
       activityLogs: [],
       activeTab: "board",
       isFetchingWorkspaces: true,
