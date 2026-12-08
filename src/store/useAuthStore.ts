@@ -30,6 +30,7 @@ interface AuthState {
   error: string | null;
   setHydrated: (hydrated: boolean) => void;
   setLoading: (loading: boolean) => void;
+  completeHydration: (hasToken: boolean) => void;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (credentials: RegisterCredentials) => Promise<void>;
   fetchMe: () => Promise<User | null>;
@@ -95,6 +96,13 @@ export const useAuthStore = create<AuthState>()(
       setHydrated: (hydrated) => set({ isHydrated: hydrated }),
 
       setLoading: (loading) => set({ isLoading: loading }),
+
+      completeHydration: (hasToken) =>
+        set({
+          isAuthenticated: hasToken,
+          isHydrated: true,
+          isLoading: false,
+        }),
 
       clearError: () => set({ error: null }),
 
@@ -273,11 +281,7 @@ export const useAuthStore = create<AuthState>()(
         if (!state) return;
         const hasToken = Boolean(state.token);
         writeSessionToken(state.token ?? null);
-        useAuthStore.setState({
-          isAuthenticated: hasToken,
-          isHydrated: true,
-          isLoading: false,
-        });
+        state.completeHydration(hasToken);
       },
     }
   )

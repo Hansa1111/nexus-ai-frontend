@@ -17,12 +17,12 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuthStore } from "@/store/useAuthStore";
+import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { useThemeStore } from "@/store/useThemeStore";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, token, isHydrated, isLoading } = useAuthStore();
+  const { register, token, isLoading } = useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
 
   const [name, setName] = useState("");
@@ -32,10 +32,10 @@ export default function RegisterPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isHydrated && token) {
+    if (token && hasStoredAuthToken()) {
       router.replace("/dashboard");
     }
-  }, [isHydrated, token, router]);
+  }, [token, router]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

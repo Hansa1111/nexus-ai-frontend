@@ -3,16 +3,30 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Sparkles } from "lucide-react";
-import { useAuthStore } from "@/store/useAuthStore";
+import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 
 export default function HomePage() {
   const router = useRouter();
-  const { token, isHydrated } = useAuthStore();
+  const token = useAuthStore((state) => state.token);
 
   useEffect(() => {
-    if (!isHydrated) return;
-    router.replace(token ? "/dashboard" : "/login");
-  }, [isHydrated, token, router]);
+    const sessionToken =
+      typeof window !== "undefined"
+        ? window.sessionStorage.getItem("token")
+        : null;
+    const isLoggedIn = Boolean(sessionToken || token || hasStoredAuthToken());
+    const target = isLoggedIn ? "/dashboard" : "/login";
+
+    router.replace(target);
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (window.location.pathname === "/") {
+        window.location.replace(target);
+      }
+    }, 250);
+
+    return () => window.clearTimeout(fallbackTimer);
+  }, [token, router]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#FAFAFA] dark:bg-[#09090B]">
@@ -26,4 +40,3 @@ export default function HomePage() {
     </div>
   );
 }
-

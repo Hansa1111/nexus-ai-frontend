@@ -16,12 +16,12 @@ import {
   Sun,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuthStore } from "@/store/useAuthStore";
+import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { useThemeStore } from "@/store/useThemeStore";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, token, isHydrated, isLoading } = useAuthStore();
+  const { login, token, isLoading } = useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
 
   const [email, setEmail] = useState("");
@@ -30,10 +30,10 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isHydrated && token) {
+    if (token && hasStoredAuthToken()) {
       router.replace("/dashboard");
     }
-  }, [isHydrated, token, router]);
+  }, [token, router]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
