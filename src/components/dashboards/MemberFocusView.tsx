@@ -17,6 +17,14 @@ import {
 import { toast } from "sonner";
 import { TaskModal } from "@/components/kanban/TaskModal";
 import { PriorityBadge, RoleBadge } from "@/components/ui/Badge";
+import { EmptyStateGraphic } from "@/components/ui/EmptyStateGraphic";
+import {
+  AnimatedCounter,
+  HoverGlowCard,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/ui/MotionPrimitives";
+import { fireTaskDoneConfetti } from "@/lib/confetti";
 import { cn, formatShortId } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
@@ -182,6 +190,9 @@ export function MemberFocusView() {
         destinationColumnId: targetColumnId,
         destinationIndex: 0,
       });
+      if (isDoneTitle(targetLabel)) {
+        fireTaskDoneConfetti();
+      }
       toast.success(`Moved "${task.title}" to ${targetLabel}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to move task");
@@ -261,52 +272,62 @@ export function MemberFocusView() {
       </div>
 
       {/* Personal KPI Header */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="linear-card p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>My Pending Tasks</span>
-            <ListTodo className="h-4 w-4 text-[#6366F1]" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {myPendingTasks.length}
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-            Sorted URGENT → LOW
-          </p>
-        </div>
+      <StaggerContainer className="grid gap-4 sm:grid-cols-3">
+        <StaggerItem>
+          <HoverGlowCard glowColor="indigo" className="p-5">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>My Pending Tasks</span>
+              <ListTodo className="h-4 w-4 text-[#6366F1]" />
+            </div>
+            <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+              <AnimatedCounter value={myPendingTasks.length} />
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              Sorted URGENT → LOW
+            </p>
+          </HoverGlowCard>
+        </StaggerItem>
 
-        <div className="linear-card p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>My Completed Tasks</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {myCompletedCount}
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-            Shipped in Done column
-          </p>
-        </div>
+        <StaggerItem>
+          <HoverGlowCard glowColor="emerald" className="p-5">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>My Completed Tasks</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            </div>
+            <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+              <AnimatedCounter value={myCompletedCount} />
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              Shipped in Done column
+            </p>
+          </HoverGlowCard>
+        </StaggerItem>
 
-        <div className="linear-card p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Total Hours Logged</span>
-            <Clock className="h-4 w-4 text-cyan-400" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {totalLoggedHours}h{" "}
-            <span className="text-sm font-normal text-zinc-400">
-              / {totalEstimatedHours}h
-            </span>
-          </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-[#6366F1] transition-all duration-300"
-              style={{ width: `${loggedProgressPct}%` }}
-            />
-          </div>
-        </div>
-      </div>
+        <StaggerItem>
+          <HoverGlowCard glowColor="violet" className="p-5">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>Total Hours Logged</span>
+              <Clock className="h-4 w-4 text-cyan-400" />
+            </div>
+            <p className="mt-2 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+              <AnimatedCounter
+                value={totalLoggedHours}
+                decimals={totalLoggedHours % 1 === 0 ? 0 : 1}
+                suffix="h"
+              />{" "}
+              <span className="text-sm font-normal text-zinc-400">
+                / {totalEstimatedHours}h
+              </span>
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-[#6366F1] transition-all duration-300"
+                style={{ width: `${loggedProgressPct}%` }}
+              />
+            </div>
+          </HoverGlowCard>
+        </StaggerItem>
+      </StaggerContainer>
 
       {/* Main Split: Priority Queue + Focus Timer */}
       <div className="grid gap-6 lg:grid-cols-3">
@@ -322,9 +343,11 @@ export function MemberFocusView() {
           </div>
 
           {myPendingTasks.length === 0 ? (
-            <div className="px-5 py-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
-              You have no pending tasks assigned. Enjoy the clear queue or pick
-              up a task from the Kanban Board!
+            <div className="p-6">
+              <EmptyStateGraphic
+                title="All caught up — zero pending tasks"
+                subtitle="Enjoy the clear focus queue or pick up an unassigned task from the Kanban Board."
+              />
             </div>
           ) : (
             <div className="divide-y divide-zinc-100 dark:divide-[#27272A]/80">

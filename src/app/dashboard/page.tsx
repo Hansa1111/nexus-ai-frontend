@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { FolderPlus } from "lucide-react";
 import { AiCoPilotView } from "@/components/ai/AiCoPilotView";
 import { AnalyticsView } from "@/components/analytics/AnalyticsView";
@@ -17,6 +17,11 @@ import {
   isTabAllowedForRole,
   useWorkspaceStore,
 } from "@/store/useWorkspaceStore";
+
+const VIEW_TRANSITION = {
+  duration: 0.25,
+  ease: [0.16, 1, 0.3, 1] as const,
+};
 
 const SKELETON_COLUMNS = [3, 2, 2, 1] as const;
 
@@ -167,80 +172,80 @@ export default function DashboardPage() {
     ? activeTab
     : getDefaultTabForRole(activeWorkspace.role);
 
-  if (effectiveTab === "admin-control") {
-    return (
-      <motion.div
-        key="tab-admin-control"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18 }}
-      >
-        <AdminControlView />
-      </motion.div>
-    );
-  }
-
-  if (effectiveTab === "manager-hub") {
-    return (
-      <motion.div
-        key="tab-manager-hub"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18 }}
-      >
-        <ManagerSprintView />
-      </motion.div>
-    );
-  }
-
-  if (effectiveTab === "member-focus") {
-    return (
-      <motion.div
-        key="tab-member-focus"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18 }}
-      >
-        <MemberFocusView />
-      </motion.div>
-    );
-  }
-
-  if (effectiveTab === "board") {
-    return (
-      <motion.div
-        key="tab-board"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18 }}
-        className="h-full"
-      >
-        <KanbanBoard />
-      </motion.div>
-    );
-  }
-
-  if (effectiveTab === "ai-copilot") {
-    return (
-      <motion.div
-        key="tab-ai"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18 }}
-      >
-        <AiCoPilotView />
-      </motion.div>
-    );
-  }
-
   return (
-    <motion.div
-      key="tab-analytics"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18 }}
-    >
-      <AnalyticsView />
-    </motion.div>
+    <AnimatePresence mode="wait">
+      {effectiveTab === "admin-control" && (
+        <motion.div
+          key="tab-admin-control"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={VIEW_TRANSITION}
+        >
+          <AdminControlView />
+        </motion.div>
+      )}
+
+      {effectiveTab === "manager-hub" && (
+        <motion.div
+          key="tab-manager-hub"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={VIEW_TRANSITION}
+        >
+          <ManagerSprintView />
+        </motion.div>
+      )}
+
+      {effectiveTab === "member-focus" && (
+        <motion.div
+          key="tab-member-focus"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={VIEW_TRANSITION}
+        >
+          <MemberFocusView />
+        </motion.div>
+      )}
+
+      {effectiveTab === "board" && (
+        <motion.div
+          key="tab-board"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={VIEW_TRANSITION}
+          className="h-full"
+        >
+          <KanbanBoard />
+        </motion.div>
+      )}
+
+      {effectiveTab === "ai-copilot" && (
+        <motion.div
+          key="tab-ai"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={VIEW_TRANSITION}
+        >
+          <AiCoPilotView />
+        </motion.div>
+      )}
+
+      {effectiveTab === "analytics" && (
+        <motion.div
+          key="tab-analytics"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={VIEW_TRANSITION}
+        >
+          <AnalyticsView />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

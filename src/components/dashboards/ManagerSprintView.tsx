@@ -15,6 +15,11 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/Avatar";
 import { PriorityBadge, RoleBadge } from "@/components/ui/Badge";
+import { EmptyStateGraphic } from "@/components/ui/EmptyStateGraphic";
+import {
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/ui/MotionPrimitives";
 import { cn, formatShortId } from "@/lib/utils";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import type { Task, TaskPriority } from "@/types";
@@ -227,7 +232,7 @@ export function ManagerSprintView() {
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerContainer className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {memberCapacity.map((member) => {
             const isOverloaded =
               member.assignedHours > OVERLOAD_THRESHOLD_HOURS;
@@ -241,14 +246,14 @@ export function ManagerSprintView() {
                 : 0;
 
             return (
-              <div
-                key={member.userId}
-                className={cn(
-                  "linear-card p-4 transition-colors",
-                  isOverloaded &&
-                    "border-rose-500/45 bg-rose-500/[0.03] dark:border-rose-500/40"
-                )}
-              >
+              <StaggerItem key={member.userId}>
+                <div
+                  className={cn(
+                    "linear-card h-full p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#6366F1]/40",
+                    isOverloaded &&
+                      "border-rose-500/45 bg-rose-500/[0.03] hover:border-rose-500/65 dark:border-rose-500/40"
+                  )}
+                >
                 <div className="mb-3 flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <Avatar
@@ -314,10 +319,11 @@ export function ManagerSprintView() {
                     </span>
                   )}
                 </div>
-              </div>
+                </div>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerContainer>
       </section>
 
       {/* Dependency Bottleneck Monitor */}
@@ -338,9 +344,11 @@ export function ManagerSprintView() {
         </div>
 
         {blockedTasks.length === 0 ? (
-          <div className="px-5 py-10 text-center text-xs text-emerald-700 dark:text-emerald-300">
-            Zero blocked tasks across the active board — sprint dependencies are
-            clear.
+          <div className="p-6">
+            <EmptyStateGraphic
+              title="Zero dependency bottlenecks"
+              subtitle="Every active task across the sprint is currently unblocked."
+            />
           </div>
         ) : (
           <div className="divide-y divide-zinc-100 dark:divide-[#27272A]/80">

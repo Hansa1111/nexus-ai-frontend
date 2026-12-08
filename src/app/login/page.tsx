@@ -3,31 +3,35 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertCircle,
+  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
   Loader2,
   Lock,
   Mail,
-  Moon,
   Sparkles,
-  Sun,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AuthShowcasePanel } from "@/components/auth/AuthShowcasePanel";
+import { SPRING_TRANSITION } from "@/components/ui/MotionPrimitives";
 import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
-import { useThemeStore } from "@/store/useThemeStore";
+
+const OBSIDIAN_INPUT_CLASS =
+  "w-full rounded-xl border border-white/10 bg-[#07070B]/85 py-2.5 pl-11 pr-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 transition-all duration-200 focus:border-[#6366F1] focus:bg-[#0B0B12] focus:outline-none focus:ring-2 focus:ring-[#6366F1]/30 focus:shadow-[0_0_24px_-6px_rgba(99,102,241,0.55)]";
 
 export default function LoginPage() {
   const router = useRouter();
   const { login, token, isLoading } = useAuthStore();
-  const { theme, toggleTheme } = useThemeStore();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [shakeCount, setShakeCount] = useState(0);
 
   useEffect(() => {
     if (token && hasStoredAuthToken()) {
@@ -35,22 +39,24 @@ export default function LoginPage() {
     }
   }, [token, router]);
 
+  const triggerError = (msg: string) => {
+    setFormError(msg);
+    setShakeCount((prev) => prev + 1);
+    toast.error(msg);
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      const msg = "Please enter a valid email address.";
-      setFormError(msg);
-      toast.error(msg);
+      triggerError("Please enter a valid email address.");
       return;
     }
 
     if (password.length < 1) {
-      const msg = "Please enter your password.";
-      setFormError(msg);
-      toast.error(msg);
+      triggerError("Please enter your password.");
       return;
     }
 
@@ -61,155 +67,185 @@ export default function LoginPage() {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Unable to sign in right now";
-      setFormError(message);
-      toast.error(message);
+      triggerError(message);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#FAFAFA] px-4 py-12 dark:bg-[#09090B]">
-      {/* Subtle Linear-style ambient indigo glow & hairline grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-radial-indigo opacity-90"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(113,113,122,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.08)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_65%,transparent_100%)]"
-      />
+    <div className="grid min-h-screen bg-[#030305] text-white selection:bg-[#6366F1]/35 selection:text-indigo-200 lg:grid-cols-2">
+      {/* Left Column: Frosted Obsidian Glass Auth Form */}
+      <div className="relative flex flex-col justify-between overflow-hidden px-5 py-8 sm:px-10">
+        {/* Ambient Radial Mesh Glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_45%_at_30%_15%,rgba(99,102,241,0.16)_0%,rgba(168,85,247,0.06)_45%,transparent_80%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-dot-grid opacity-30"
+        />
 
-      {/* Theme Toggle */}
-      <button
-        type="button"
-        onClick={toggleTheme}
-        aria-label="Toggle theme"
-        className="absolute right-5 top-5 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white/80 text-zinc-600 backdrop-blur transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-[#27272A] dark:bg-[#18181B]/80 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-      >
-        {theme === "dark" ? (
-          <Sun className="h-4 w-4" />
-        ) : (
-          <Moon className="h-4 w-4" />
-        )}
-      </button>
+        {/* Top Utility Bar */}
+        <div className="relative z-10 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-400 backdrop-blur-xl transition-colors hover:border-white/20 hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Home</span>
+          </Link>
 
-      <motion.div
-        initial={{ opacity: 0, y: 18, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 w-full max-w-md"
-      >
-        {/* Brand Header */}
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#6366F1]/15 ring-1 ring-[#6366F1]/40 shadow-glow">
-            <Sparkles className="h-6 w-6 text-[#6366F1]" />
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Sign in to NexusAI
-          </h1>
-          <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-            AI-powered workspaces, real-time boards, and burnout intelligence.
-          </p>
+          <Link
+            href="/register"
+            className="text-xs font-medium text-zinc-400 transition-colors hover:text-indigo-300"
+          >
+            Need an account?
+          </Link>
         </div>
 
-        {/* Glassmorphic Card */}
-        <div className="glass-panel rounded-2xl p-6 shadow-card sm:p-8">
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            <div>
-              <label
-                htmlFor="login-email"
-                className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-              >
-                Work Email
-              </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alex@company.com"
-                  className="linear-input pl-11"
-                />
-              </div>
+        {/* Centered Frosted Glass Form Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 18, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={SPRING_TRANSITION}
+          className="relative z-10 mx-auto my-auto w-full max-w-md py-8"
+        >
+          <div className="mb-7">
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6366F1]/20 ring-1 ring-[#6366F1]/50 shadow-[0_0_28px_-4px_rgba(99,102,241,0.75)]">
+              <Sparkles className="h-5 w-5 text-indigo-300" />
             </div>
+            <h1 className="bg-gradient-to-b from-white to-zinc-300 bg-clip-text text-2xl font-semibold tracking-tight text-transparent">
+              Sign in to NexusAI
+            </h1>
+            <p className="mt-1.5 text-sm text-zinc-400">
+              Enter your workspace credentials to access your role cockpit.
+            </p>
+          </div>
 
-            <div>
-              <label
-                htmlFor="login-password"
-                className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
-                <input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="linear-input pl-11 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 transition-colors hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300"
+          <motion.div
+            key={shakeCount}
+            animate={
+              shakeCount > 0 ? { x: [0, -9, 9, -6, 6, -3, 3, 0] } : { x: 0 }
+            }
+            transition={{ duration: 0.42, ease: "easeInOut" }}
+            className="rounded-2xl border border-white/10 bg-zinc-900/50 p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl sm:p-7"
+          >
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="mb-1.5 block text-xs font-medium text-zinc-300"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+                  Work Email
+                </label>
+                <div className="group relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 transition-colors group-focus-within:text-indigo-400" />
+                  <input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="alex@company.com"
+                    className={OBSIDIAN_INPUT_CLASS}
+                  />
+                </div>
               </div>
-            </div>
 
-            {formError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300"
+              <div>
+                <label
+                  htmlFor="login-password"
+                  className="mb-1.5 block text-xs font-medium text-zinc-300"
+                >
+                  Password
+                </label>
+                <div className="group relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 transition-colors group-focus-within:text-indigo-400" />
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className={`${OBSIDIAN_INPUT_CLASS} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 transition-colors hover:text-zinc-200"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <AnimatePresence mode="wait">
+                {formError && (
+                  <motion.div
+                    key={formError}
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    role="alert"
+                    className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/12 px-3 py-2.5 text-xs text-rose-300"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                    <span>{formError}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <motion.button
+                type="submit"
+                disabled={isLoading}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.98 }}
+                transition={SPRING_TRANSITION}
+                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_30px_-6px_rgba(99,102,241,0.85)] transition-all hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#6366F1]/50 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {formError}
-              </div>
-            )}
+                {isLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Signing in...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Continue to Workspace</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </motion.button>
+            </form>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#6366F1] px-4 py-2.5 text-sm font-medium text-white shadow-glow transition-all hover:bg-[#5558E6] focus:outline-none focus:ring-2 focus:ring-[#6366F1]/50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Signing in...</span>
-                </>
-              ) : (
-                <>
-                  <span>Continue to Workspace</span>
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
+            <div className="mt-6 border-t border-white/[0.08] pt-5 text-center text-xs text-zinc-400">
+              Don&apos;t have a NexusAI account?{" "}
+              <Link
+                href="/register"
+                className="font-medium text-indigo-400 transition-colors hover:text-indigo-300"
+              >
+                Create an account
+              </Link>
+            </div>
+          </motion.div>
+        </motion.div>
 
-          <div className="mt-6 border-t border-zinc-200/80 pt-5 text-center text-xs text-zinc-500 dark:border-[#27272A] dark:text-zinc-400">
-            Don&apos;t have a NexusAI account?{" "}
-            <Link
-              href="/register"
-              className="font-medium text-[#6366F1] transition-colors hover:text-indigo-400"
-            >
-              Create an account
-            </Link>
-          </div>
+        <div className="relative z-10 text-center font-mono text-[10px] text-zinc-500 lg:text-left">
+          Tab-isolated sessions · Sign in as Admin, Manager &amp; Member in
+          separate tabs
         </div>
-      </motion.div>
+      </div>
+
+      {/* Right Column: 3D Frosted Glass Cube Showcase */}
+      <AuthShowcasePanel mode="login" />
     </div>
   );
 }
-

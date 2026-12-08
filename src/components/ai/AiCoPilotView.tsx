@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/Avatar";
 import { api, getApiErrorMessage } from "@/lib/api";
+import { fireAiBulkCreateConfetti } from "@/lib/confetti";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import type {
@@ -209,6 +210,7 @@ export function AiCoPilotView() {
       await fetchBoard(targetBoardId);
       setPreviewTasks([]);
       setMeetingNotes("");
+      fireAiBulkCreateConfetti();
       toast.success(
         `Created ${createdCount} AI task${createdCount === 1 ? "" : "s"} in "${columnTitle}".`
       );
@@ -273,24 +275,64 @@ export function AiCoPilotView() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
-      {/* Header + Sub-Tab Switcher */}
-      <div className="linear-card relative overflow-hidden p-5 sm:p-6">
+      {/* Ambient Glowing 3D Neural Brain Header + Sub-Tab Switcher */}
+      <div className="relative overflow-hidden rounded-2xl border border-indigo-500/25 bg-[#06070D] p-5 text-white shadow-[0_20px_60px_-24px_rgba(99,102,241,0.55)] sm:p-6">
+        {/* Ambient Neural Sphere Backdrop Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-radial-indigo opacity-75"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_85%_at_18%_50%,rgba(34,211,238,0.22)_0%,rgba(99,102,241,0.2)_38%,rgba(168,85,247,0.08)_68%,transparent_100%)]"
         />
-        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#6366F1]/15 ring-1 ring-[#6366F1]/40 shadow-glow">
-              <Sparkles className="h-5 w-5 text-[#6366F1]" />
-            </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-10 h-56 w-56 rounded-full bg-indigo-500/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-30 [mask-image:linear-gradient(to_right,black_30%,transparent_90%)]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/image/copilot-brain.jpg"
+            alt=""
+            className="h-full w-full object-cover object-center mix-blend-screen blur-[1px]"
+          />
+        </div>
+
+        <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="flex items-center gap-4">
+            {/* Floating 3D Neural Crystal Sphere Medallion */}
+            <motion.div
+              animate={{ y: [-4, 4, -4] }}
+              transition={{
+                duration: 5.2,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-cyan-400/35 bg-[#030408] shadow-[0_0_32px_-4px_rgba(34,211,238,0.65)] sm:h-[72px] sm:w-[72px]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/image/copilot-brain.jpg"
+                alt="NexusAI neural crystal co-pilot sphere"
+                className="h-full w-full scale-110 object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/15"
+              />
+            </motion.div>
+
             <div>
-              <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-cyan-200 backdrop-blur-md">
+                <Sparkles className="h-2.5 w-2.5 text-cyan-300" />
+                <span>GEMINI 3.8 FLASH NEURAL ENGINE</span>
+              </div>
+              <h2 className="text-base font-semibold tracking-tight text-white sm:text-lg">
                 AI Sprint &amp; Burnout Co-Pilot
               </h2>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Powered by Gemini 3.8 Flash for{" "}
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">
+              <p className="mt-0.5 text-xs text-zinc-300/90">
+                Autonomous task synthesis and workload balancing for{" "}
+                <span className="font-medium text-indigo-200">
                   {activeWorkspace.name}
                 </span>
                 .
@@ -299,18 +341,18 @@ export function AiCoPilotView() {
           </div>
 
           {/* Sub-Tabs */}
-          <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100/80 p-1 dark:border-[#27272A] dark:bg-[#09090B]/90">
+          <div className="inline-flex self-start rounded-xl border border-white/15 bg-black/45 p-1 backdrop-blur-xl lg:self-auto">
             <button
               type="button"
               onClick={() => setSubTab("notes")}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-all",
                 subTab === "notes"
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-[#18181B] dark:text-zinc-50 ring-1 ring-zinc-200 dark:ring-[#27272A]"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                  ? "bg-white/12 text-white shadow-[0_0_20px_-6px_rgba(99,102,241,0.85)] ring-1 ring-indigo-400/45"
+                  : "text-zinc-400 hover:text-zinc-100"
               )}
             >
-              <Wand2 className="h-3.5 w-3.5 text-[#6366F1]" />
+              <Wand2 className="h-3.5 w-3.5 text-indigo-300" />
               <span>Meeting-to-Board</span>
             </button>
             <button
@@ -319,11 +361,11 @@ export function AiCoPilotView() {
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-all",
                 subTab === "radar"
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-[#18181B] dark:text-zinc-50 ring-1 ring-zinc-200 dark:ring-[#27272A]"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                  ? "bg-white/12 text-white shadow-[0_0_20px_-6px_rgba(245,158,11,0.65)] ring-1 ring-amber-400/45"
+                  : "text-zinc-400 hover:text-zinc-100"
               )}
             >
-              <Radar className="h-3.5 w-3.5 text-amber-500" />
+              <Radar className="h-3.5 w-3.5 text-amber-400" />
               <span>Burnout Radar</span>
             </button>
           </div>

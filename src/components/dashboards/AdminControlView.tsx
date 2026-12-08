@@ -17,6 +17,11 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/Avatar";
 import { RoleBadge } from "@/components/ui/Badge";
+import { EmptyStateGraphic } from "@/components/ui/EmptyStateGraphic";
+import {
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/ui/MotionPrimitives";
 import {
   cn,
   formatActionLabel,
@@ -197,8 +202,9 @@ export function AdminControlView() {
   ).length;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-8">
+    <StaggerContainer className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Header Banner */}
+      <StaggerItem>
       <div className="linear-card relative overflow-hidden p-5 sm:p-6">
         <div
           aria-hidden="true"
@@ -237,8 +243,10 @@ export function AdminControlView() {
           </div>
         </div>
       </div>
+      </StaggerItem>
 
       {/* Row 1: Workspace Governance + Workflow Columns Governance */}
+      <StaggerItem>
       <div className="grid gap-6 lg:grid-cols-5">
         <form
           onSubmit={handleSaveWorkspace}
@@ -389,8 +397,10 @@ export function AdminControlView() {
           </div>
         </div>
       </div>
+      </StaggerItem>
 
       {/* Row 2: Team & RBAC Matrix Table */}
+      <StaggerItem>
       <div className="linear-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-5 py-3.5 dark:border-[#27272A]">
           <div className="flex items-center gap-2">
@@ -561,8 +571,10 @@ export function AdminControlView() {
           </table>
         </div>
       </div>
+      </StaggerItem>
 
       {/* Row 3: Security & Full Audit Trail */}
+      <StaggerItem>
       <div className="linear-card overflow-hidden">
         <div className="flex flex-col justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-[#27272A] sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
@@ -608,8 +620,11 @@ export function AdminControlView() {
 
         <div className="max-h-96 overflow-y-auto divide-y divide-zinc-100 dark:divide-[#27272A]/80">
           {filteredLogs.length === 0 ? (
-            <div className="px-5 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
-              No audit log entries match your filter.
+            <div className="p-6">
+              <EmptyStateGraphic
+                title="No matching audit entries"
+                subtitle="Adjust your search query or action filter to view workspace history."
+              />
             </div>
           ) : (
             filteredLogs.map((log) => (
@@ -641,7 +656,8 @@ export function AdminControlView() {
           )}
         </div>
       </div>
-    </div>
+      </StaggerItem>
+    </StaggerContainer>
   );
 }
 

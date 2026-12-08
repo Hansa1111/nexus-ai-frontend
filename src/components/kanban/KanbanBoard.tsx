@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyStateGraphic } from "@/components/ui/EmptyStateGraphic";
+import { fireTaskDoneConfetti } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
@@ -222,10 +224,16 @@ export function KanbanBoard() {
       return;
     }
 
+    const sourceColumn = activeBoard.columns.find(
+      (col) => col.id === source.droppableId
+    );
     const destColumn = activeBoard.columns.find(
       (col) => col.id === destination.droppableId
     );
     if (!destColumn) return;
+
+    const movedIntoDone =
+      isDoneTitle(destColumn.title) && !isDoneTitle(sourceColumn?.title);
 
     const realDestinationIndex = computeRealDestinationIndex(
       destColumn,
@@ -240,6 +248,9 @@ export function KanbanBoard() {
         destinationColumnId: destination.droppableId,
         destinationIndex: realDestinationIndex,
       });
+      if (movedIntoDone) {
+        fireTaskDoneConfetti();
+      }
     } catch (err) {
       toast.error(
         err instanceof Error
@@ -415,11 +426,19 @@ export function KanbanBoard() {
                         )}
                       >
                         {visibleTasks.length === 0 && !snapshot.isDraggingOver && (
-                          <div className="rounded-lg border border-dashed border-zinc-200/90 px-3 py-7 text-center text-xs text-zinc-400 dark:border-[#27272A] dark:text-zinc-500">
-                            {filter === "all"
-                              ? `No tasks in ${column.title}`
-                              : "No matching tasks"}
-                          </div>
+                          <EmptyStateGraphic
+                            compact
+                            title={
+                              filter === "all"
+                                ? `No tasks in ${column.title}`
+                                : "No matching tasks"
+                            }
+                            subtitle={
+                              filter === "all"
+                                ? "Drag a card here or add a new task"
+                                : "Try clearing your active filter"
+                            }
+                          />
                         )}
 
                         {visibleTasks.map((task, index) => (

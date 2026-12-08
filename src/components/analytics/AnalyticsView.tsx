@@ -27,6 +27,13 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/Avatar";
 import { PriorityBadge } from "@/components/ui/Badge";
+import { EmptyStateGraphic } from "@/components/ui/EmptyStateGraphic";
+import {
+  AnimatedCounter,
+  HoverGlowCard,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/ui/MotionPrimitives";
 import { api, getApiErrorMessage } from "@/lib/api";
 import { cn, formatActionLabel, formatRelativeTime } from "@/lib/utils";
 import { useThemeStore } from "@/store/useThemeStore";
@@ -274,79 +281,95 @@ export function AnalyticsView() {
       </div>
 
       {/* 4 KPI Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="linear-card p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Total Tasks</span>
-            <Layers className="h-4 w-4 text-[#6366F1]" />
-          </div>
-          <p className="mt-2.5 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {summary.totalTasks}
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-            {summary.activeTasks} active · {summary.completedTasks} done
-          </p>
-        </div>
+      <StaggerContainer className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerItem>
+          <HoverGlowCard glowColor="indigo" className="p-5">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>Total Tasks</span>
+              <Layers className="h-4 w-4 text-[#6366F1]" />
+            </div>
+            <p className="mt-2.5 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+              <AnimatedCounter value={summary.totalTasks} />
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              {summary.activeTasks} active · {summary.completedTasks} done
+            </p>
+          </HoverGlowCard>
+        </StaggerItem>
 
-        <div className="linear-card p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Completion Rate</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-          </div>
-          <p className="mt-2.5 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {summary.completionRate}%
-          </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#6366F1] to-emerald-500 transition-all duration-500"
-              style={{
-                width: `${Math.min(100, Math.max(0, summary.completionRate))}%`,
-              }}
-            />
-          </div>
-        </div>
+        <StaggerItem>
+          <HoverGlowCard glowColor="emerald" className="p-5">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>Completion Rate</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            </div>
+            <p className="mt-2.5 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+              <AnimatedCounter
+                value={summary.completionRate}
+                decimals={summary.completionRate % 1 === 0 ? 0 : 1}
+                suffix="%"
+              />
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#6366F1] to-emerald-500 transition-all duration-500"
+                style={{
+                  width: `${Math.min(100, Math.max(0, summary.completionRate))}%`,
+                }}
+              />
+            </div>
+          </HoverGlowCard>
+        </StaggerItem>
 
-        <div className="linear-card p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Total Estimated Hours</span>
-            <Clock className="h-4 w-4 text-amber-500" />
-          </div>
-          <p className="mt-2.5 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {totalEstimatedHours}h
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-            Across {analytics?.memberWorkload.length ?? 0} team member
-            {(analytics?.memberWorkload.length ?? 0) === 1 ? "" : "s"}
-          </p>
-        </div>
+        <StaggerItem>
+          <HoverGlowCard glowColor="amber" className="p-5">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>Total Estimated Hours</span>
+              <Clock className="h-4 w-4 text-amber-500" />
+            </div>
+            <p className="mt-2.5 font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+              <AnimatedCounter
+                value={totalEstimatedHours}
+                decimals={totalEstimatedHours % 1 === 0 ? 0 : 1}
+                suffix="h"
+              />
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              Across {analytics?.memberWorkload.length ?? 0} team member
+              {(analytics?.memberWorkload.length ?? 0) === 1 ? "" : "s"}
+            </p>
+          </HoverGlowCard>
+        </StaggerItem>
 
-        <div className="linear-card p-5">
-          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Overdue Tasks</span>
-            <AlertCircle
+        <StaggerItem>
+          <HoverGlowCard glowColor="violet" className="p-5">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>Overdue Tasks</span>
+              <AlertCircle
+                className={cn(
+                  "h-4 w-4",
+                  summary.overdueCount > 0 ? "text-rose-500" : "text-emerald-500"
+                )}
+              />
+            </div>
+            <p
               className={cn(
-                "h-4 w-4",
-                summary.overdueCount > 0 ? "text-rose-500" : "text-emerald-500"
+                "mt-2.5 font-mono text-2xl font-semibold",
+                summary.overdueCount > 0
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-zinc-900 dark:text-zinc-50"
               )}
-            />
-          </div>
-          <p
-            className={cn(
-              "mt-2.5 font-mono text-2xl font-semibold",
-              summary.overdueCount > 0
-                ? "text-rose-600 dark:text-rose-400"
-                : "text-zinc-900 dark:text-zinc-50"
-            )}
-          >
-            {summary.overdueCount}
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-            {summary.overdueCount > 0
-              ? "Active tasks past due date"
-              : "All active tasks on schedule"}
-          </p>
-        </div>
-      </div>
+            >
+              <AnimatedCounter value={summary.overdueCount} />
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              {summary.overdueCount > 0
+                ? "Active tasks past due date"
+                : "All active tasks on schedule"}
+            </p>
+          </HoverGlowCard>
+        </StaggerItem>
+      </StaggerContainer>
 
       {/* Member Workload Bar Chart */}
       <div className="linear-card p-5">
@@ -659,8 +682,11 @@ export function AnalyticsView() {
         </div>
 
         {mergedActivityLogs.length === 0 ? (
-          <div className="px-5 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
-            No workspace activity recorded yet.
+          <div className="p-5">
+            <EmptyStateGraphic
+              title="No workspace activity yet"
+              subtitle="Task movements, comments, and role updates stream here in real time."
+            />
           </div>
         ) : (
           <div className="relative divide-y divide-zinc-100 dark:divide-[#27272A]/80">

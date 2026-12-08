@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/Avatar";
 import { api, getApiErrorMessage } from "@/lib/api";
+import { fireTaskDoneConfetti } from "@/lib/confetti";
 import { cn, formatRelativeTime, formatShortId } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
@@ -279,6 +280,14 @@ export function TaskModal({
     setIsSaving(true);
     try {
       if (task) {
+        const previousCol = activeBoard?.columns.find(
+          (col) => col.id === task.columnId
+        );
+        const nextCol = activeBoard?.columns.find((col) => col.id === columnId);
+        const movedIntoDone =
+          nextCol?.title.trim().toLowerCase() === "done" &&
+          previousCol?.title.trim().toLowerCase() !== "done";
+
         await updateTask(task.id, {
           title: trimmedTitle,
           description: description.trim() || null,
@@ -289,6 +298,9 @@ export function TaskModal({
           assigneeId: assigneeId || null,
           blockedByTaskId: blockedByTaskId || null,
         });
+        if (movedIntoDone) {
+          fireTaskDoneConfetti();
+        }
         toast.success("Task updated");
       } else {
         await createTask({
