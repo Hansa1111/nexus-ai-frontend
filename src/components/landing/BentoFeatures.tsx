@@ -16,7 +16,6 @@ import {
   Radar,
   RotateCcw,
   Shield,
-  Sparkles,
   Target,
   Users,
   Wand2,
@@ -39,7 +38,7 @@ function SpotlightBentoCard({
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
-  const hoverSpotlight = useMotionTemplate`radial-gradient(420px circle at ${mouseX}px ${mouseY}px, rgba(99, 102, 241, 0.16), transparent 75%)`;
+  const hoverSpotlight = useMotionTemplate`radial-gradient(340px circle at ${mouseX}px ${mouseY}px, rgba(67, 56, 202, 0.065), transparent 65%)`;
 
   const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -90,10 +89,10 @@ const ROLE_TABS: Record<
     label: "Admin",
     icon: Shield,
     accent: "text-violet-300",
-    subtitle: "Governance, RBAC matrix & audit trail",
+    subtitle: "Governance, role controls & audit trail",
     rows: [
       {
-        title: "Workspace RBAC Matrix",
+        title: "Workspace Role Controls",
         badge: "ADMIN",
         badgeStyle: "border-violet-500/40 bg-violet-500/15 text-violet-300",
       },
@@ -193,25 +192,21 @@ export function BentoFeatures() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.45 }}
-        className="mb-14 max-w-2xl"
+        className="mb-12 max-w-2xl"
       >
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-indigo-300">
-          <Sparkles className="h-3 w-3" />
-          Engineered for High-Velocity Teams
-        </span>
-        <h2 className="mt-4 bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-3xl font-semibold tracking-tight text-transparent sm:text-4xl">
+        <h2 className="bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-3xl font-semibold tracking-tight text-transparent sm:text-4xl">
           Every workflow supercharged by AI &amp; real-time sync.
         </h2>
       </motion.div>
 
       {/* Asymmetrical 6-Column Apple/Linear Bento Grid */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-6">
-        {/* CARD 1 (Large): Gemini 3.8 Flash Meeting-to-Board */}
+        {/* CARD 1 (Large): Meeting-to-Board */}
         <SpotlightBentoCard className="md:col-span-4">
           <div className="mb-6">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 font-mono text-[10px] text-indigo-300">
-              <Wand2 className="h-3.5 w-3.5" />
-              <span>GEMINI 3.8 FLASH STRUCTURED JSON</span>
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-indigo-300">
+              <Wand2 className="h-3 w-3" />
+              <span>Sprint Synthesis</span>
             </div>
             <h3 className="text-xl font-semibold text-white">
               Meeting-to-Board Task Synthesis
@@ -224,12 +219,12 @@ export function BentoFeatures() {
 
           {/* Animated Streaming Terminal + Structured Output Cards */}
           <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#07070B]/90 p-4">
-            <div className="flex items-center justify-between font-mono text-[10px] text-zinc-500">
-              <span className="flex items-center gap-1.5 text-indigo-300">
+            <div className="flex items-center justify-between text-[11px] text-zinc-500">
+              <span className="flex items-center gap-1.5 font-medium text-indigo-300">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-400" />
-                gemini-3.8-flash · streaming
+                Live Sprint Extraction
               </span>
-              <span>POST /api/ai/parse-notes</span>
+              <span className="text-zinc-400">Auto-prioritized</span>
             </div>
 
             <div className="min-h-[54px] rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 font-mono text-[11px] leading-relaxed text-zinc-300">
@@ -279,9 +274,9 @@ export function BentoFeatures() {
         {/* CARD 2: Role-Adaptive Workspaces (Interactive Switcher) */}
         <SpotlightBentoCard className="md:col-span-2">
           <div className="mb-4">
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 font-mono text-[10px] text-violet-300">
-              <Users className="h-3.5 w-3.5" />
-              <span>RBAC COCKPITS</span>
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-violet-300">
+              <Users className="h-3 w-3" />
+              <span>Role Workspaces</span>
             </div>
             <h3 className="text-lg font-semibold text-white">
               Role-Adaptive Workspaces
@@ -366,9 +361,9 @@ export function BentoFeatures() {
         {/* CARD 3: AI Burnout Radar with Circular SVG Health Gauge */}
         <SpotlightBentoCard className="md:col-span-2">
           <div className="mb-4">
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] text-amber-300">
-              <Radar className="h-3.5 w-3.5" />
-              <span>AI BURNOUT RADAR</span>
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-amber-300">
+              <Radar className="h-3 w-3" />
+              <span>Burnout Radar</span>
             </div>
             <h3 className="text-lg font-semibold text-white">
               Proactive Load Balancing
@@ -463,13 +458,13 @@ export function BentoFeatures() {
           </div>
         </SpotlightBentoCard>
 
-        {/* CARD 4 (Wide): Real-Time Socket.io Presence & Floating Cursors */}
+        {/* CARD 4 (Wide): Real-Time Presence & Floating Cursors */}
         <SpotlightBentoCard id="presence-card" className="md:col-span-4">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] text-emerald-300">
-                <Wifi className="h-3.5 w-3.5" />
-                <span>SOCKET.IO MULTIPLAYER PRESENCE</span>
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+                <Wifi className="h-3 w-3" />
+                <span>Live Presence</span>
               </div>
               <h3 className="text-xl font-semibold text-white">
                 Real-Time Room Sync &amp; Live Avatars

@@ -65,7 +65,7 @@ const PARSED_CARDS: DemoCard[] = [
   {
     id: "card-3",
     code: "NX-2E18",
-    title: "Real-time Socket.io workspace presence bar",
+    title: "Live workspace presence bar",
     priority: "MEDIUM",
     column: "In Review",
     hours: "3.0h",
@@ -156,19 +156,14 @@ export function InteractiveHeroPreview({
 
           {/* Inner Glassmorphic Obsidian Window */}
           <div className="relative overflow-hidden rounded-[20.5px] border border-white/[0.08] bg-[#09090D]/95 backdrop-blur-2xl">
-            {/* Top Window Chrome + Interactive Trigger */}
+            {/* Native App Header + Interactive Trigger */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-white/[0.02] px-4 py-3 sm:px-5">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
-                </div>
-                <span className="font-mono text-[11px] text-zinc-400">
-                  nexusai.app / core-platform /{" "}
-                  <span className="text-zinc-200">
-                    {stage === "board" ? "main-board" : "ai-meeting-intake"}
-                  </span>
+              <div className="flex items-center gap-2.5">
+                <span className="h-2 w-2 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(99,102,241,0.9)]" />
+                <span className="text-xs font-semibold tracking-tight text-zinc-100">
+                  {stage === "board"
+                    ? "Sprint Board Preview"
+                    : "Sprint Intake Studio"}
                 </span>
               </div>
 
@@ -188,7 +183,7 @@ export function InteractiveHeroPreview({
                   {stage === "parsing" ? (
                     <>
                       <Sparkles className="h-3.5 w-3.5 animate-spin" />
-                      <span>Parsing with Gemini 3.8...</span>
+                      <span>Structuring Sprint...</span>
                     </>
                   ) : stage === "board" ? (
                     <>
@@ -220,12 +215,9 @@ export function InteractiveHeroPreview({
                     {/* Raw Transcript Panel */}
                     <div className="rounded-xl border border-white/[0.08] bg-zinc-950/80 p-4 lg:col-span-3">
                       <div className="mb-3 flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-indigo-300">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-300">
                           <FileText className="h-3.5 w-3.5" />
-                          Raw Sprint Kickoff Transcript
-                        </span>
-                        <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-                          Unstructured
+                          Sprint Kickoff Notes
                         </span>
                       </div>
                       <div className="space-y-3 text-left text-xs leading-relaxed">
@@ -256,7 +248,7 @@ export function InteractiveHeroPreview({
                           <Sparkles className="h-5 w-5 text-indigo-300" />
                         </div>
                         <h3 className="text-sm font-semibold text-white">
-                          Watch Gemini 3.8 Flash auto-structure this sprint
+                          Watch NexusAI auto-structure this sprint
                         </h3>
                         <p className="mt-2 text-xs leading-relaxed text-zinc-400">
                           Click the button below to extract priority pills,
@@ -277,7 +269,7 @@ export function InteractiveHeroPreview({
                           className="w-full rounded-xl px-4 py-2.5 text-xs font-semibold"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
-                          <span>✨ Simulate AI Meeting Parse</span>
+                          <span>Simulate AI Meeting Parse</span>
                         </GlowButton>
                       </div>
                     </div>
@@ -313,11 +305,8 @@ export function InteractiveHeroPreview({
                       <p className="text-sm font-semibold text-white">
                         Extracting tasks, priorities &amp; dependency graph...
                       </p>
-                      <div className="flex flex-wrap justify-center gap-2 font-mono text-[10px] text-indigo-300">
-                        <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5">
-                          responseMimeType: application/json
-                        </span>
-                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-300">
+                      <div className="flex flex-wrap justify-center gap-2 font-mono text-[10px] text-emerald-300">
+                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5">
                           Matching 3 workspace members
                         </span>
                       </div>
@@ -514,33 +503,6 @@ export function InteractiveHeroPreview({
                   />
                 </div>
               </Tilt>
-
-              {/* Floating Glass Telemetry Badges */}
-              <motion.div
-                animate={{ y: [4, -4, 4] }}
-                transition={{
-                  duration: 4.8,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="pointer-events-none absolute -left-2 top-5 hidden items-center gap-1.5 rounded-full border border-cyan-400/35 bg-[#09090D]/80 px-3 py-1 font-mono text-[10px] text-cyan-200 shadow-[0_8px_24px_-6px_rgba(34,211,238,0.45)] backdrop-blur-xl sm:inline-flex"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.95)]" />
-                <span>AI Dependency Graph</span>
-              </motion.div>
-
-              <motion.div
-                animate={{ y: [-4, 4, -4] }}
-                transition={{
-                  duration: 5.4,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="pointer-events-none absolute -right-1 bottom-6 hidden items-center gap-1.5 rounded-full border border-indigo-400/35 bg-[#09090D]/80 px-3 py-1 font-mono text-[10px] text-indigo-200 shadow-[0_8px_24px_-6px_rgba(99,102,241,0.5)] backdrop-blur-xl sm:inline-flex"
-              >
-                <Sparkles className="h-3 w-3 text-indigo-300" />
-                <span>Gemini 3.8 Neural Core</span>
-              </motion.div>
             </motion.div>
           </div>
         )}

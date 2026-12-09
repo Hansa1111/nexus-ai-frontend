@@ -326,7 +326,7 @@ export function AiCoPilotView() {
             <div>
               <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-cyan-200 backdrop-blur-md">
                 <Sparkles className="h-2.5 w-2.5 text-cyan-300" />
-                <span>GEMINI 3.8 FLASH NEURAL ENGINE</span>
+                <span>NEXUSAI CO-PILOT</span>
               </div>
               <h2 className="text-base font-semibold tracking-tight text-white sm:text-lg">
                 AI Sprint &amp; Burnout Co-Pilot

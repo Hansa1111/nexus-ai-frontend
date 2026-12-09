@@ -287,8 +287,8 @@ export default function RegisterPage() {
           </motion.div>
         </motion.div>
 
-        <div className="relative z-10 text-center font-mono text-[10px] text-zinc-500 lg:text-left">
-          Protected by bcrypt + JWT · Instant default Kanban workspace
+        <div className="relative z-10 text-center text-[11px] text-zinc-500 lg:text-left">
+          NexusAI · Real-Time Sprint Intelligence
         </div>
       </div>
 

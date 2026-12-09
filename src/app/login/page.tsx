@@ -244,9 +244,8 @@ export default function LoginPage() {
           </motion.div>
         </motion.div>
 
-        <div className="relative z-10 text-center font-mono text-[10px] text-zinc-500 lg:text-left">
-          Tab-isolated sessions · Sign in as Admin, Manager &amp; Member in
-          separate tabs
+        <div className="relative z-10 text-center text-[11px] text-zinc-500 lg:text-left">
+          NexusAI · Secure Workspace Access
         </div>
       </div>
 

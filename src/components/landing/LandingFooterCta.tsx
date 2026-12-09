@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { GlowButton } from "@/components/ui/GlowButton";
 import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
@@ -41,16 +41,12 @@ export function LandingFooterCta() {
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_50%_0%,rgba(99,102,241,0.22)_0%,transparent_70%)]"
             />
             <div className="relative mx-auto max-w-xl">
-              <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-3 py-1 font-mono text-[10px] text-indigo-300">
-                <Sparkles className="h-3 w-3" />
-                <span>Ready in 30 seconds · Zero credit card</span>
-              </div>
               <h2 className="bg-gradient-to-b from-white to-zinc-400 bg-clip-text text-3xl font-semibold tracking-tight text-transparent sm:text-4xl">
                 Build your AI-powered sprint cockpit today.
               </h2>
               <p className="mt-3 text-sm text-zinc-400">
-                Create a workspace with default columns, live Socket.io
-                presence, RBAC permissions, and Gemini 3.8 Flash Co-Pilot.
+                Launch an intelligent workspace with automated sprint planning,
+                live team presence, and role-adaptive execution views.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -87,13 +83,9 @@ export function LandingFooterCta() {
             <BrandLogo size="sm" tone="light" />
             <span className="text-zinc-500">· AI-Powered Collaborative Workspace</span>
           </div>
-          <div className="flex items-center gap-4 font-mono text-[11px] text-zinc-500">
-            <span>Gemini 3.8 Flash</span>
-            <span>·</span>
-            <span>Socket.io Presence</span>
-            <span>·</span>
-            <span>RBAC Ready</span>
-          </div>
+          <p className="text-xs text-zinc-500">
+            Real-Time Sprint Intelligence
+          </p>
         </div>
       </footer>
     </>

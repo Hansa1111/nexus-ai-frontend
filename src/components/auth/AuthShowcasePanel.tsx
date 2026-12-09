@@ -2,7 +2,6 @@
 
 import { motion } from "framer-motion";
 import Tilt from "react-parallax-tilt";
-import { ShieldCheck, Sparkles, Wifi } from "lucide-react";
 
 interface AuthShowcasePanelProps {
   mode: "login" | "register";
@@ -421,72 +420,19 @@ export function AuthShowcasePanel({ mode }: AuthShowcasePanelProps) {
               </div>
             </div>
           </Tilt>
-
-          {/* Floating Glassmorphic Pill — Top Left */}
-          <motion.div
-            animate={{ y: [5, -5, 5] }}
-            transition={{
-              duration: 5.2,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-            className="pointer-events-none absolute -left-4 top-8 flex items-center gap-2 rounded-2xl border border-white/15 bg-zinc-900/75 px-3.5 py-2 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
-          >
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/20 ring-1 ring-violet-400/40">
-              <Sparkles className="h-3.5 w-3.5 text-violet-300" />
-            </div>
-            <div>
-              <p className="font-mono text-[10px] font-semibold text-white">
-                ✨ Gemini 3.8 Flash Ready
-              </p>
-              <p className="text-[10px] text-zinc-400">
-                Meeting-to-Board &amp; Burnout Radar
-              </p>
-            </div>
-          </motion.div>
-
-          {/* Floating Glassmorphic Pill — Bottom Right */}
-          <motion.div
-            animate={{ y: [-5, 5, -5] }}
-            transition={{
-              duration: 5.8,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-            className="pointer-events-none absolute -right-4 bottom-8 flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-zinc-900/80 px-3.5 py-2 shadow-[0_12px_36px_-8px_rgba(16,185,129,0.35)] backdrop-blur-2xl"
-          >
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 ring-1 ring-emerald-400/40">
-              <Wifi className="h-3.5 w-3.5 text-emerald-300" />
-            </div>
-            <div>
-              <p className="font-mono text-[10px] font-semibold text-emerald-200">
-                🟢 Real-Time Socket Sync
-              </p>
-              <p className="text-[10px] text-zinc-400">
-                Live presence · Zero-lag Kanban
-              </p>
-            </div>
-          </motion.div>
         </motion.div>
       </div>
 
-      {/* Bottom Statement */}
-      <div className="relative z-10 flex items-end justify-between gap-4 border-t border-white/[0.08] pt-6">
-        <div>
-          <p className="text-sm font-medium text-zinc-100">
-            {mode === "login"
-              ? "Pick up right where your sprint left off."
-              : "Spin up an AI-native workspace in under 30 seconds."}
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-zinc-500">
-            Role-Adaptive Cockpits · Prisma 7 · Socket.io · Gemini 3.8 Flash
-          </p>
-        </div>
-
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-zinc-300">
-          <ShieldCheck className="h-3 w-3 text-indigo-400" />
-          RBAC Enforced
-        </span>
+      {/* Bottom Executive Caption */}
+      <div className="relative z-10 border-t border-white/[0.08] pt-6">
+        <p className="text-sm font-medium text-zinc-100">
+          {mode === "login"
+            ? "Pick up right where your sprint left off."
+            : "Spin up an AI-native workspace in seconds."}
+        </p>
+        <p className="mt-1 text-xs text-zinc-400">
+          Intelligent workspaces synced in real time.
+        </p>
       </div>
     </div>
   );

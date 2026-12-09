@@ -229,8 +229,8 @@ export default function DashboardPage() {
               Create your first workspace
             </h2>
             <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-              Spin up a collaborative Kanban board with real-time Socket.io
-              updates and Gemini AI Co-Pilot task planning.
+              Spin up a collaborative Kanban board with real-time team sync and
+              AI sprint planning.
             </p>
             <GlowButton
               type="button"
