@@ -1,11 +1,11 @@
 "use client";
 
 import { MouseEvent, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
 import { ArrowRight, Play, Sparkles } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { InteractiveHeroPreview } from "./InteractiveHeroPreview";
 
@@ -158,41 +158,30 @@ export function HeroSection({
 
           <div className="flex items-center gap-2">
             {hasSession ? (
-              <Link
+              <GlowButton
                 href="/dashboard"
-                prefetch={true}
-                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 px-4 py-1.5 text-xs font-semibold text-white shadow-[0_0_24px_-4px_rgba(99,102,241,0.85)] transition-all hover:brightness-110"
+                variant="primary"
+                className="gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
               >
                 <span>Continue to Workspace</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+              </GlowButton>
             ) : (
               <>
-                <Link
+                <GlowButton
                   href="/login"
-                  prefetch={true}
-                  className="rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  variant="ghost"
+                  className="rounded-full px-3.5 py-1.5 text-xs font-medium"
                 >
                   Sign In
-                </Link>
-                <Link
+                </GlowButton>
+                <GlowButton
                   href="/register"
-                  prefetch={true}
-                  className="relative inline-flex items-center gap-1.5 overflow-hidden rounded-full bg-gradient-to-r from-[#6366F1] via-purple-500 to-indigo-500 px-4 py-1.5 text-xs font-semibold text-white shadow-[0_0_24px_-4px_rgba(99,102,241,0.85)] transition-all hover:brightness-110"
+                  variant="primary"
+                  className="gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
                 >
-                  <motion.span
-                    aria-hidden="true"
-                    animate={{ x: ["-120%", "220%"] }}
-                    transition={{
-                      duration: 2.8,
-                      repeat: Infinity,
-                      repeatDelay: 2.2,
-                      ease: "easeInOut",
-                    }}
-                    className="pointer-events-none absolute inset-y-0 w-10 -skew-x-12 bg-white/30 blur-sm"
-                  />
-                  <span className="relative">Get Started Free</span>
-                </Link>
+                  <span>Get Started Free</span>
+                </GlowButton>
               </>
             )}
           </div>
@@ -273,28 +262,25 @@ export function HeroSection({
           transition={{ duration: 0.45, delay: 0.5 }}
           className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
         >
-          <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
-            <Link
-              href={hasSession ? "/dashboard" : "/register"}
-              prefetch={true}
-              className="relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 px-7 py-3.5 text-sm font-semibold text-white shadow-[0_0_40px_-6px_rgba(99,102,241,0.9)] transition-all hover:brightness-110"
-            >
-              <span>
-                {hasSession ? "Continue to Workspace" : "Get Started Free"}
-              </span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </motion.div>
+          <GlowButton
+            href={hasSession ? "/dashboard" : "/register"}
+            variant="primary"
+            className="rounded-full px-7 py-3.5 text-sm font-semibold"
+          >
+            <span>
+              {hasSession ? "Continue to Workspace" : "Get Started Free"}
+            </span>
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+          </GlowButton>
 
-          <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
-            <a
-              href="#live-demo"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-6 py-3.5 text-sm font-medium text-zinc-200 backdrop-blur-xl transition-colors hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
-            >
-              <Play className="h-3.5 w-3.5 fill-indigo-400 text-indigo-400" />
-              <span>Try Live AI Demo</span>
-            </a>
-          </motion.div>
+          <GlowButton
+            href="#live-demo"
+            variant="glass"
+            className="rounded-full px-6 py-3.5 text-sm font-medium"
+          >
+            <Play className="h-3.5 w-3.5 fill-indigo-400 text-indigo-400 transition-transform duration-200 group-hover:scale-110" />
+            <span>Try Live AI Demo</span>
+          </GlowButton>
         </motion.div>
 
         {/* 3D Tilt Interactive Live Kanban & AI Demo Widget + 3D Glass Sculpture */}

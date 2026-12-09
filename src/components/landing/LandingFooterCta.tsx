@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 
 export function LandingFooterCta() {
@@ -54,26 +54,26 @@ export function LandingFooterCta() {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <Link
+                <GlowButton
                   href={hasSession ? "/dashboard" : "/register"}
-                  prefetch={true}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 px-7 py-3 text-sm font-semibold text-white shadow-[0_0_32px_-6px_rgba(99,102,241,0.9)] transition-all hover:brightness-110"
+                  variant="primary"
+                  className="rounded-full px-7 py-3 text-sm font-semibold"
                 >
                   <span>
                     {hasSession
                       ? "Continue to Workspace"
                       : "Get Started Free"}
                   </span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </GlowButton>
                 {!hasSession && (
-                  <Link
+                  <GlowButton
                     href="/login"
-                    prefetch={true}
-                    className="rounded-full border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/[0.08] hover:text-white"
+                    variant="glass"
+                    className="rounded-full px-6 py-3 text-sm font-medium"
                   >
                     Sign In
-                  </Link>
+                  </GlowButton>
                 )}
               </div>
             </div>

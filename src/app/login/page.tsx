@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { AuthShowcasePanel } from "@/components/auth/AuthShowcasePanel";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { SPRING_TRANSITION } from "@/components/ui/MotionPrimitives";
 import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 
@@ -93,14 +94,14 @@ export default function LoginPage() {
 
         {/* Top Utility Bar */}
         <div className="relative z-10 flex items-center justify-between">
-          <Link
+          <GlowButton
             href="/"
-            prefetch={true}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-400 backdrop-blur-xl transition-colors hover:border-white/20 hover:text-white"
+            variant="glass"
+            className="gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-300"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
             <span>Back to Home</span>
-          </Link>
+          </GlowButton>
 
           <Link
             href="/register"
@@ -210,13 +211,11 @@ export default function LoginPage() {
                 )}
               </AnimatePresence>
 
-              <motion.button
+              <GlowButton
                 type="submit"
                 disabled={isLoading}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                transition={SPRING_TRANSITION}
-                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_30px_-6px_rgba(99,102,241,0.85)] transition-all hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#6366F1]/50 disabled:cursor-not-allowed disabled:opacity-60"
+                variant="primary"
+                className="mt-2 w-full rounded-xl px-4 py-2.5 text-sm font-semibold"
               >
                 {isLoading ? (
                   <>
@@ -226,10 +225,10 @@ export default function LoginPage() {
                 ) : (
                   <>
                     <span>Continue to Workspace</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </>
                 )}
-              </motion.button>
+              </GlowButton>
             </form>
 
             <div className="mt-6 border-t border-white/[0.08] pt-5 text-center text-xs text-zinc-400">

@@ -12,6 +12,7 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { cn } from "@/lib/utils";
 
 type DemoStage = "notes" | "parsing" | "board";
@@ -177,18 +178,12 @@ export function InteractiveHeroPreview({
                   3 online
                 </span>
 
-                <motion.button
+                <GlowButton
                   type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
                   onClick={handleSimulateParse}
                   disabled={stage === "parsing"}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all",
-                    stage === "board"
-                      ? "border border-white/15 bg-white/[0.06] text-zinc-200 hover:bg-white/[0.12]"
-                      : "bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 text-white shadow-[0_0_24px_-4px_rgba(99,102,241,0.8)] hover:brightness-110 disabled:opacity-75"
-                  )}
+                  variant={stage === "board" ? "glass" : "primary"}
+                  className="gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
                 >
                   {stage === "parsing" ? (
                     <>
@@ -197,7 +192,7 @@ export function InteractiveHeroPreview({
                     </>
                   ) : stage === "board" ? (
                     <>
-                      <RotateCcw className="h-3.5 w-3.5" />
+                      <RotateCcw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-90" />
                       <span>Replay Notes Demo</span>
                     </>
                   ) : (
@@ -206,7 +201,7 @@ export function InteractiveHeroPreview({
                       <span>Simulate AI Meeting Parse</span>
                     </>
                   )}
-                </motion.button>
+                </GlowButton>
               </div>
             </div>
 
@@ -275,16 +270,15 @@ export function InteractiveHeroPreview({
                           <span>Detected members</span>
                           <span className="text-emerald-300">3 matched</span>
                         </div>
-                        <motion.button
+                        <GlowButton
                           type="button"
-                          whileHover={{ y: -1 }}
-                          whileTap={{ scale: 0.98 }}
                           onClick={handleSimulateParse}
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6366F1] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_0_28px_-4px_rgba(99,102,241,0.85)] transition-colors hover:bg-[#5558E6]"
+                          variant="primary"
+                          className="w-full rounded-xl px-4 py-2.5 text-xs font-semibold"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                           <span>✨ Simulate AI Meeting Parse</span>
-                        </motion.button>
+                        </GlowButton>
                       </div>
                     </div>
                   </motion.div>

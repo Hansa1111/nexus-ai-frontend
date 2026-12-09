@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyStateGraphic } from "@/components/ui/EmptyStateGraphic";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { fireTaskDoneConfetti } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -348,14 +349,15 @@ export function KanbanBoard() {
           </button>
 
           {activeBoard && activeBoard.columns.length > 0 && (
-            <button
+            <GlowButton
               type="button"
+              variant="primary"
               onClick={() => handleOpenCreateTask(activeBoard.columns[0].id)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#6366F1] px-3 text-xs font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6]"
+              className="h-8 gap-1.5 rounded-lg px-3 text-xs font-medium"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Task</span>
-            </button>
+            </GlowButton>
           )}
         </div>
       </div>

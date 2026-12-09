@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { FolderPlus } from "lucide-react";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import {
   getDefaultTabForRole,
@@ -231,14 +232,15 @@ export default function DashboardPage() {
               Spin up a collaborative Kanban board with real-time Socket.io
               updates and Gemini AI Co-Pilot task planning.
             </p>
-            <button
+            <GlowButton
               type="button"
+              variant="primary"
               onClick={() => setCreateOpen(true)}
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#6366F1] px-4 py-2.5 text-sm font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6]"
+              className="mt-6 rounded-lg px-4 py-2.5 text-sm font-medium"
             >
               <FolderPlus className="h-4 w-4" />
               <span>Create Workspace</span>
-            </button>
+            </GlowButton>
           </motion.div>
         </div>
         <CreateWorkspaceModal

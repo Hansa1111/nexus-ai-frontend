@@ -3,6 +3,7 @@
 import { Plus, UserPlus, Wifi, WifiOff } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { RoleBadge } from "@/components/ui/Badge";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import type { DashboardTab } from "@/types";
@@ -117,26 +118,28 @@ export function DashboardHeader({
         )}
 
         {canInvite && (
-          <button
+          <GlowButton
             type="button"
+            variant="secondary"
             onClick={onOpenInviteMember}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-zinc-800"
+            className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
           >
             <UserPlus className="h-3.5 w-3.5 text-[#6366F1]" />
             <span className="hidden sm:inline">
               {activeWorkspace?.role === "ADMIN" ? "Team & Invite" : "Invite"}
             </span>
-          </button>
+          </GlowButton>
         )}
 
-        <button
+        <GlowButton
           type="button"
+          variant="primary"
           onClick={onOpenCreateWorkspace}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#6366F1] px-3 py-1.5 text-xs font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6]"
+          className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
         >
           <Plus className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">New Workspace</span>
-        </button>
+        </GlowButton>
       </div>
     </header>
   );

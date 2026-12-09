@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/Avatar";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { api, getApiErrorMessage } from "@/lib/api";
 import { fireAiBulkCreateConfetti } from "@/lib/confetti";
 import { cn, formatRelativeTime } from "@/lib/utils";
@@ -424,18 +425,13 @@ export function AiCoPilotView() {
                   .
                 </p>
 
-                <button
+                <GlowButton
                   type="button"
+                  variant="primary"
                   disabled={isParsing || meetingNotes.trim().length < 10}
                   onClick={() => void handleParseNotes()}
-                  className="relative inline-flex items-center gap-2 overflow-hidden rounded-lg bg-[#6366F1] px-4 py-2.5 text-xs font-medium text-white shadow-glow transition-all hover:bg-[#5558E6] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg px-4 py-2.5 text-xs font-medium"
                 >
-                  {isParsing && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/25 to-transparent"
-                    />
-                  )}
                   {isParsing ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -447,7 +443,7 @@ export function AiCoPilotView() {
                       <span>Generate Tasks with Gemini</span>
                     </>
                   )}
-                </button>
+                </GlowButton>
               </div>
             </div>
 
@@ -500,11 +496,12 @@ export function AiCoPilotView() {
                     >
                       Discard
                     </button>
-                    <button
+                    <GlowButton
                       type="button"
+                      variant="emerald"
                       disabled={isBulkCreating}
                       onClick={() => void handleBulkCreateTasks()}
-                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-emerald-500 disabled:opacity-60"
+                      className="rounded-lg px-4 py-2 text-xs font-medium"
                     >
                       {isBulkCreating ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -512,7 +509,7 @@ export function AiCoPilotView() {
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       )}
                       <span>Create All on Board</span>
-                    </button>
+                    </GlowButton>
                   </div>
                 </div>
 
@@ -720,18 +717,13 @@ export function AiCoPilotView() {
                 </p>
               </div>
 
-              <button
+              <GlowButton
                 type="button"
+                variant="primary"
                 disabled={isScanning}
                 onClick={() => void handleScanBurnout()}
-                className="relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-lg bg-[#6366F1] px-4 py-2.5 text-xs font-medium text-white shadow-glow transition-all hover:bg-[#5558E6] disabled:opacity-60"
+                className="shrink-0 rounded-lg px-4 py-2.5 text-xs font-medium"
               >
-                {isScanning && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/25 to-transparent"
-                  />
-                )}
                 {isScanning ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -743,7 +735,7 @@ export function AiCoPilotView() {
                     <span>Scan Workspace Health</span>
                   </>
                 )}
-              </button>
+              </GlowButton>
             </div>
 
             {/* Shimmer Skeleton while Scanning */}
