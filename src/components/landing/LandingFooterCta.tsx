@@ -56,6 +56,7 @@ export function LandingFooterCta() {
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href={hasSession ? "/dashboard" : "/register"}
+                  prefetch={true}
                   className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 px-7 py-3 text-sm font-semibold text-white shadow-[0_0_32px_-6px_rgba(99,102,241,0.9)] transition-all hover:brightness-110"
                 >
                   <span>
@@ -68,6 +69,7 @@ export function LandingFooterCta() {
                 {!hasSession && (
                   <Link
                     href="/login"
+                    prefetch={true}
                     className="rounded-full border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/[0.08] hover:text-white"
                   >
                     Sign In

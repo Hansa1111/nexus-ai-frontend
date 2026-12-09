@@ -1,15 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { FolderPlus } from "lucide-react";
-import { AiCoPilotView } from "@/components/ai/AiCoPilotView";
-import { AnalyticsView } from "@/components/analytics/AnalyticsView";
-import { AdminControlView } from "@/components/dashboards/AdminControlView";
-import { ManagerSprintView } from "@/components/dashboards/ManagerSprintView";
-import { MemberFocusView } from "@/components/dashboards/MemberFocusView";
-import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
 import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import {
@@ -17,6 +12,71 @@ import {
   isTabAllowedForRole,
   useWorkspaceStore,
 } from "@/store/useWorkspaceStore";
+
+function DashboardViewSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading view"
+      className="mx-auto max-w-6xl space-y-6 pb-8 animate-pulse"
+    >
+      <div className="h-24 rounded-2xl border border-zinc-200 bg-zinc-100/80 dark:border-white/[0.08] dark:bg-zinc-900/60" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[0, 1, 2].map((idx) => (
+          <div
+            key={idx}
+            className="h-28 rounded-xl border border-zinc-200 bg-zinc-100/80 dark:border-white/[0.08] dark:bg-zinc-900/60"
+          />
+        ))}
+      </div>
+      <div className="h-72 rounded-xl border border-zinc-200 bg-zinc-100/80 dark:border-white/[0.08] dark:bg-zinc-900/60" />
+    </div>
+  );
+}
+
+const AdminControlView = dynamic(
+  () =>
+    import("@/components/dashboards/AdminControlView").then(
+      (mod) => mod.AdminControlView
+    ),
+  { ssr: false, loading: () => <DashboardViewSkeleton /> }
+);
+
+const ManagerSprintView = dynamic(
+  () =>
+    import("@/components/dashboards/ManagerSprintView").then(
+      (mod) => mod.ManagerSprintView
+    ),
+  { ssr: false, loading: () => <DashboardViewSkeleton /> }
+);
+
+const MemberFocusView = dynamic(
+  () =>
+    import("@/components/dashboards/MemberFocusView").then(
+      (mod) => mod.MemberFocusView
+    ),
+  { ssr: false, loading: () => <DashboardViewSkeleton /> }
+);
+
+const KanbanBoard = dynamic(
+  () =>
+    import("@/components/kanban/KanbanBoard").then((mod) => mod.KanbanBoard),
+  { ssr: false, loading: () => <DashboardBoardSkeleton /> }
+);
+
+const AiCoPilotView = dynamic(
+  () =>
+    import("@/components/ai/AiCoPilotView").then((mod) => mod.AiCoPilotView),
+  { ssr: false, loading: () => <DashboardViewSkeleton /> }
+);
+
+const AnalyticsView = dynamic(
+  () =>
+    import("@/components/analytics/AnalyticsView").then(
+      (mod) => mod.AnalyticsView
+    ),
+  { ssr: false, loading: () => <DashboardViewSkeleton /> }
+);
 
 const VIEW_TRANSITION = {
   duration: 0.25,

@@ -2,6 +2,7 @@
 
 import { MouseEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
 import { ArrowRight, Play, Sparkles } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
@@ -16,6 +17,7 @@ export function HeroSection({
 }: {
   heroImageSrc?: string | null;
 }) {
+  const router = useRouter();
   const token = useAuthStore((state) => state.token);
   const [hasSession, setHasSession] = useState(false);
 
@@ -25,8 +27,15 @@ export function HeroSection({
   const spotlightBackground = useMotionTemplate`radial-gradient(640px circle at ${mouseX}px ${mouseY}px, rgba(99, 102, 241, 0.15), transparent 72%)`;
 
   useEffect(() => {
+    router.prefetch("/login");
+    router.prefetch("/register");
+
     const syncSessionState = () => {
-      setHasSession(Boolean(getStoredAuthToken()));
+      const authenticated = Boolean(getStoredAuthToken());
+      setHasSession(authenticated);
+      if (authenticated) {
+        router.prefetch("/dashboard");
+      }
     };
 
     syncSessionState();
@@ -36,7 +45,7 @@ export function HeroSection({
       window.removeEventListener("pageshow", syncSessionState);
       window.removeEventListener("focus", syncSessionState);
     };
-  }, [token]);
+  }, [token, router]);
 
   const handleMouseMove = (event: MouseEvent<HTMLElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -151,6 +160,7 @@ export function HeroSection({
             {hasSession ? (
               <Link
                 href="/dashboard"
+                prefetch={true}
                 className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 px-4 py-1.5 text-xs font-semibold text-white shadow-[0_0_24px_-4px_rgba(99,102,241,0.85)] transition-all hover:brightness-110"
               >
                 <span>Continue to Workspace</span>
@@ -160,12 +170,14 @@ export function HeroSection({
               <>
                 <Link
                   href="/login"
+                  prefetch={true}
                   className="rounded-full px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/register"
+                  prefetch={true}
                   className="relative inline-flex items-center gap-1.5 overflow-hidden rounded-full bg-gradient-to-r from-[#6366F1] via-purple-500 to-indigo-500 px-4 py-1.5 text-xs font-semibold text-white shadow-[0_0_24px_-4px_rgba(99,102,241,0.85)] transition-all hover:brightness-110"
                 >
                   <motion.span
@@ -264,6 +276,7 @@ export function HeroSection({
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
             <Link
               href={hasSession ? "/dashboard" : "/register"}
+              prefetch={true}
               className="relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-[#6366F1] via-violet-500 to-indigo-500 px-7 py-3.5 text-sm font-semibold text-white shadow-[0_0_40px_-6px_rgba(99,102,241,0.9)] transition-all hover:brightness-110"
             >
               <span>

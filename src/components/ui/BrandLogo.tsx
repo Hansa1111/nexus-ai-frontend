@@ -76,6 +76,7 @@ export function BrandLogo({
     return (
       <Link
         href={href}
+        prefetch={true}
         title="NexusAI Home"
         className={cn(
           "inline-flex items-center gap-2.5 select-none cursor-pointer transition-opacity hover:opacity-90",

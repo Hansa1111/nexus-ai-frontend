@@ -45,10 +45,11 @@ export default function DashboardLayout({
   // Only connect Socket.io when strictly authenticated with verified user
   const { isConnected: socketConnected } = useWorkspaceSocket();
 
-  // Warm /login route for instant sign-out & handle browser back/bfcache navigation
+  // Warm /login & / routes for instant navigation and enforce token on back/bfcache
   useEffect(() => {
     setHasMounted(true);
     router.prefetch("/login");
+    router.prefetch("/");
 
     const enforceStoredToken = () => {
       if (!getStoredAuthToken()) {

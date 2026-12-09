@@ -37,6 +37,8 @@ export default function RegisterPage() {
 
   useEffect(() => {
     router.prefetch("/dashboard");
+    router.prefetch("/");
+    router.prefetch("/login");
   }, [router]);
 
   useEffect(() => {
@@ -108,6 +110,7 @@ export default function RegisterPage() {
         <div className="relative z-10 flex items-center justify-between">
           <Link
             href="/"
+            prefetch={true}
             className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-400 backdrop-blur-xl transition-colors hover:border-white/20 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -116,6 +119,7 @@ export default function RegisterPage() {
 
           <Link
             href="/login"
+            prefetch={true}
             className="text-xs font-medium text-zinc-400 transition-colors hover:text-indigo-300"
           >
             Already have an account?
@@ -275,6 +279,7 @@ export default function RegisterPage() {
               Already have an account?{" "}
               <Link
                 href="/login"
+                prefetch={true}
                 className="font-medium text-indigo-400 transition-colors hover:text-indigo-300"
               >
                 Sign in
