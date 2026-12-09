@@ -138,9 +138,9 @@ export function Sidebar({
       )}
     >
       {/* Top Brand + Collapse Row */}
-      <div className="flex h-14 items-center justify-between border-b border-zinc-200 px-3 dark:border-[#27272A]">
-        <div className="flex items-center overflow-hidden">
-          <BrandLogo size="sm" iconOnly={collapsed} />
+      <div className="flex h-14 items-center justify-between gap-2 border-b border-zinc-200 px-3 dark:border-[#27272A]">
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <BrandLogo size="sm" iconOnly={collapsed} href="/" />
         </div>
         <button
           type="button"

@@ -124,9 +124,7 @@ export function HeroSection({
       {/* Top Floating Pill Navbar */}
       <div className="sticky top-4 z-40 mx-auto max-w-4xl px-4">
         <nav className="flex items-center justify-between rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:px-4">
-          <Link href="/" className="pl-0.5 transition-opacity hover:opacity-90">
-            <BrandLogo size="sm" tone="light" />
-          </Link>
+          <BrandLogo size="sm" tone="light" className="pl-0.5" />
 
           <div className="hidden items-center gap-6 text-xs font-medium text-zinc-400 md:flex">
             <a

@@ -130,9 +130,7 @@ export default function RegisterPage() {
           className="relative z-10 mx-auto my-auto w-full max-w-md py-8"
         >
           <div className="mb-7">
-            <Link href="/" className="mb-5 inline-flex transition-opacity hover:opacity-90">
-              <BrandLogo size="lg" tone="light" />
-            </Link>
+            <BrandLogo size="lg" tone="light" className="mb-5" />
             <h1 className="bg-gradient-to-b from-white to-zinc-300 bg-clip-text text-2xl font-semibold tracking-tight text-transparent">
               Create your NexusAI account
             </h1>

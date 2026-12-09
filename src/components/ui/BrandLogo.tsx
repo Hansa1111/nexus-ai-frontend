@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export interface BrandLogoProps {
@@ -7,6 +8,7 @@ export interface BrandLogoProps {
   compact?: boolean;
   iconOnly?: boolean;
   tone?: "auto" | "light";
+  href?: string | null;
   className?: string;
 }
 
@@ -24,13 +26,14 @@ export function BrandLogo({
   compact = false,
   iconOnly = false,
   tone = "auto",
+  href = "/",
   className,
 }: BrandLogoProps) {
   const hideWordmark = compact || iconOnly;
   const dims = SIZE_CLASSES[size];
 
-  return (
-    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
+  const content = (
+    <>
       <span
         className={cn(
           "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#09090D] shadow-md shadow-indigo-500/20",
@@ -66,6 +69,27 @@ export function BrandLogo({
           </span>
         </span>
       )}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        title="NexusAI Home"
+        className={cn(
+          "inline-flex items-center gap-2.5 select-none cursor-pointer transition-opacity hover:opacity-90",
+          className
+        )}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
+      {content}
     </span>
   );
 }
