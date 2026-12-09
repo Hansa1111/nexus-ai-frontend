@@ -19,6 +19,10 @@ export const metadata: Metadata = {
   title: "NexusAI — AI-Powered Collaborative Workspace",
   description:
     "Linear-inspired collaborative project tracker with Gemini AI Co-Pilot, real-time Kanban, and burnout analytics.",
+  icons: {
+    icon: "/images/nexusai-logo.png",
+    apple: "/images/nexusai-logo.png",
+  },
 };
 
 const themeInitScript = `

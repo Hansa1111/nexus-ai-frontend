@@ -13,10 +13,10 @@ import {
   Loader2,
   Lock,
   Mail,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AuthShowcasePanel } from "@/components/auth/AuthShowcasePanel";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { SPRING_TRANSITION } from "@/components/ui/MotionPrimitives";
 import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 
@@ -115,9 +115,9 @@ export default function LoginPage() {
           className="relative z-10 mx-auto my-auto w-full max-w-md py-8"
         >
           <div className="mb-7">
-            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6366F1]/20 ring-1 ring-[#6366F1]/50 shadow-[0_0_28px_-4px_rgba(99,102,241,0.75)]">
-              <Sparkles className="h-5 w-5 text-indigo-300" />
-            </div>
+            <Link href="/" className="mb-5 inline-flex transition-opacity hover:opacity-90">
+              <BrandLogo size="lg" tone="light" />
+            </Link>
             <h1 className="bg-gradient-to-b from-white to-zinc-300 bg-clip-text text-2xl font-semibold tracking-tight text-transparent">
               Sign in to NexusAI
             </h1>

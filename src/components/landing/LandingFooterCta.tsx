@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 
 export function LandingFooterCta() {
@@ -80,10 +81,9 @@ export function LandingFooterCta() {
 
       <footer className="border-t border-white/[0.08] py-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-zinc-500 sm:px-6">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-[#6366F1]" />
-            <span className="font-semibold text-zinc-200">NexusAI</span>
-            <span>· AI-Powered Collaborative Workspace</span>
+          <div className="flex items-center gap-3">
+            <BrandLogo size="sm" tone="light" />
+            <span className="text-zinc-500">· AI-Powered Collaborative Workspace</span>
           </div>
           <div className="flex items-center gap-4 font-mono text-[11px] text-zinc-500">
             <span>Gemini 3.8 Flash</span>

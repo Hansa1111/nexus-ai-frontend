@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/Avatar";
 import { RoleBadge } from "@/components/ui/Badge";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useThemeStore } from "@/store/useThemeStore";
@@ -138,15 +139,8 @@ export function Sidebar({
     >
       {/* Top Brand + Collapse Row */}
       <div className="flex h-14 items-center justify-between border-b border-zinc-200 px-3 dark:border-[#27272A]">
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#6366F1]/15 ring-1 ring-[#6366F1]/40">
-            <Sparkles className="h-4 w-4 text-[#6366F1]" />
-          </div>
-          {!collapsed && (
-            <span className="truncate text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-              NexusAI
-            </span>
-          )}
+        <div className="flex items-center overflow-hidden">
+          <BrandLogo size="sm" iconOnly={collapsed} />
         </div>
         <button
           type="button"

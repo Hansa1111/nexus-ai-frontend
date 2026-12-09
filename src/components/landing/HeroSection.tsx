@@ -4,6 +4,7 @@ import { MouseEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
 import { ArrowRight, Play, Sparkles } from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { InteractiveHeroPreview } from "./InteractiveHeroPreview";
 
@@ -123,13 +124,8 @@ export function HeroSection({
       {/* Top Floating Pill Navbar */}
       <div className="sticky top-4 z-40 mx-auto max-w-4xl px-4">
         <nav className="flex items-center justify-between rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-2xl sm:px-4">
-          <Link href="/" className="flex items-center gap-2.5 pl-1">
-            <div className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#6366F1]/20 ring-1 ring-[#6366F1]/50 shadow-[0_0_20px_rgba(99,102,241,0.55)]">
-              <Sparkles className="h-4 w-4 text-indigo-300" />
-            </div>
-            <span className="text-sm font-semibold tracking-tight text-white">
-              NexusAI
-            </span>
+          <Link href="/" className="pl-0.5 transition-opacity hover:opacity-90">
+            <BrandLogo size="sm" tone="light" />
           </Link>
 
           <div className="hidden items-center gap-6 text-xs font-medium text-zinc-400 md:flex">
