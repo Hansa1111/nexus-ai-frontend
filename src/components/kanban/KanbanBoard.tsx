@@ -312,8 +312,8 @@ export function KanbanBoard() {
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all",
                     isActive
-                      ? "border-[#6366F1]/50 bg-[#6366F1]/15 text-[#6366F1] shadow-[0_0_12px_rgba(99,102,241,0.18)] dark:text-indigo-300"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
+                      ? "border-[#6366F1]/45 bg-[#6366F1]/12 text-[#6366F1] dark:border-indigo-400/35 dark:bg-indigo-500/15 dark:text-indigo-200"
+                      : "border-zinc-200/80 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-white/[0.14] dark:hover:text-zinc-200"
                   )}
                 >
                   {Icon && <Icon className="h-3 w-3" />}
@@ -384,10 +384,10 @@ export function KanbanBoard() {
               return (
                 <div
                   key={column.id}
-                  className="flex max-h-full w-80 shrink-0 flex-col rounded-xl border border-zinc-200 bg-zinc-50/75 dark:border-[#27272A] dark:bg-[#111114]"
+                  className="flex max-h-full w-80 shrink-0 flex-col rounded-2xl border border-zinc-200/80 bg-zinc-50/75 dark:border-white/[0.06] dark:bg-[#08090E]/85 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
                 >
                   {/* Column Header */}
-                  <div className="flex items-center justify-between border-b border-zinc-200/80 px-3.5 py-3 dark:border-[#27272A]">
+                  <div className="flex items-center justify-between border-b border-zinc-200/80 px-3.5 py-3 dark:border-white/[0.06]">
                     <div className="flex min-w-0 items-center gap-2">
                       <span
                         className={cn(
@@ -430,16 +430,7 @@ export function KanbanBoard() {
                         {visibleTasks.length === 0 && !snapshot.isDraggingOver && (
                           <EmptyStateGraphic
                             compact
-                            title={
-                              filter === "all"
-                                ? `No tasks in ${column.title}`
-                                : "No matching tasks"
-                            }
-                            subtitle={
-                              filter === "all"
-                                ? "Drag a card here or add a new task"
-                                : "Try clearing your active filter"
-                            }
+                            title={filter === "all" ? "No tasks" : "No matches"}
                           />
                         )}
 
@@ -459,7 +450,7 @@ export function KanbanBoard() {
                   </Droppable>
 
                   {/* Column Footer: + Add Task */}
-                  <div className="border-t border-zinc-200/70 p-2 dark:border-[#27272A]/80">
+                  <div className="border-t border-zinc-200/70 p-2 dark:border-white/[0.06]">
                     <button
                       type="button"
                       onClick={() => handleOpenCreateTask(column.id)}

@@ -21,10 +21,10 @@ import type {
 
 export function useWorkspaceSocket(): { isConnected: boolean } {
   const token = useAuthStore((state) => state.token);
-  const user = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const activeWorkspaceId = useWorkspaceStore(
-    (state) => state.activeWorkspace?.id ?? null
+    (state) => state.activeWorkspace?.id ?? state.activeWorkspaceId ?? null
   );
 
   const [isConnected, setIsConnected] = useState(false);
@@ -32,25 +32,45 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
 
   useEffect(() => {
     const storedToken = getStoredAuthToken();
-    if (!storedToken || !token || !user || !isAuthenticated) {
+    if (!storedToken || !token || !userId || !isAuthenticated) {
       disconnectSocket();
       setIsConnected(false);
+      useWorkspaceStore.getState().setOnlineUserIds(undefined, []);
       return;
     }
 
     const socket = connectSocket(storedToken);
 
+    const joinActiveWorkspace = (workspaceId: string) => {
+      // Immediately reflect only the authenticated user until the authoritative server ack/presence arrives
+      const store = useWorkspaceStore.getState();
+      if (store.onlineUserIds.length === 0) {
+        store.setOnlineUserIds(workspaceId, [userId]);
+      }
+
+      joinWorkspaceRoom(workspaceId, (ack) => {
+        if (ack?.success && Array.isArray(ack.onlineUserIds)) {
+          useWorkspaceStore
+            .getState()
+            .setOnlineUserIds(ack.workspaceId ?? workspaceId, ack.onlineUserIds);
+        }
+      });
+      joinedWorkspaceRef.current = workspaceId;
+    };
+
     const onConnect = () => {
       setIsConnected(true);
-      const currentWsId = useWorkspaceStore.getState().activeWorkspace?.id;
+      const state = useWorkspaceStore.getState();
+      const currentWsId =
+        state.activeWorkspace?.id ?? state.activeWorkspaceId ?? null;
       if (currentWsId) {
-        joinWorkspaceRoom(currentWsId);
-        joinedWorkspaceRef.current = currentWsId;
+        joinActiveWorkspace(currentWsId);
       }
     };
 
     const onDisconnect = () => {
       setIsConnected(false);
+      joinedWorkspaceRef.current = null;
       useWorkspaceStore.getState().setOnlineUserIds(undefined, []);
     };
 
@@ -100,6 +120,17 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
       useWorkspaceStore.getState().handleActivityCreated(activity);
     };
 
+    const onActivityDeleted = (payload: {
+      workspaceId: string;
+      activityId: string;
+    }) => {
+      useWorkspaceStore.getState().handleActivityDeleted(payload);
+    };
+
+    const onActivitiesCleared = (payload: { workspaceId: string }) => {
+      useWorkspaceStore.getState().handleActivitiesCleared(payload);
+    };
+
     const onPresenceUpdate = (payload: {
       workspaceId?: string;
       onlineUserIds: string[];
@@ -129,6 +160,13 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
       useWorkspaceStore.getState().handleWorkspaceUpdated(payload);
     };
 
+    const onWorkspaceDeleted = (payload: {
+      workspaceId: string;
+      workspaceName?: string;
+    }) => {
+      useWorkspaceStore.getState().handleWorkspaceDeleted(payload);
+    };
+
     const onMemberRoleUpdated = (payload: {
       workspaceId: string;
       member: WorkspaceMember;
@@ -153,17 +191,26 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
     socket.on(SOCKET_EVENTS.COLUMN_UPDATED, onColumnUpdated);
     socket.on(SOCKET_EVENTS.BOARD_REFRESHED, onBoardRefreshed);
     socket.on(SOCKET_EVENTS.ACTIVITY_CREATED, onActivityCreated);
+    socket.on(SOCKET_EVENTS.ACTIVITY_DELETED, onActivityDeleted);
+    socket.on(SOCKET_EVENTS.ACTIVITIES_CLEARED, onActivitiesCleared);
     socket.on(SOCKET_EVENTS.PRESENCE_UPDATE, onPresenceUpdate);
     socket.on(SOCKET_EVENTS.WORKSPACE_JOINED, onWorkspaceJoined);
     socket.on(SOCKET_EVENTS.WORKSPACE_UPDATED, onWorkspaceUpdated);
+    socket.on(SOCKET_EVENTS.WORKSPACE_DELETED, onWorkspaceDeleted);
     socket.on(SOCKET_EVENTS.MEMBER_ROLE_UPDATED, onMemberRoleUpdated);
     socket.on(SOCKET_EVENTS.MEMBER_REMOVED, onMemberRemoved);
+
+    const handleBeforeUnload = () => {
+      disconnectSocket();
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
 
     if (socket.connected) {
       onConnect();
     }
 
     return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
       if (joinedWorkspaceRef.current) {
         leaveWorkspaceRoom(joinedWorkspaceRef.current);
         joinedWorkspaceRef.current = null;
@@ -177,15 +224,19 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
       socket.off(SOCKET_EVENTS.COLUMN_UPDATED, onColumnUpdated);
       socket.off(SOCKET_EVENTS.BOARD_REFRESHED, onBoardRefreshed);
       socket.off(SOCKET_EVENTS.ACTIVITY_CREATED, onActivityCreated);
+      socket.off(SOCKET_EVENTS.ACTIVITY_DELETED, onActivityDeleted);
+      socket.off(SOCKET_EVENTS.ACTIVITIES_CLEARED, onActivitiesCleared);
       socket.off(SOCKET_EVENTS.PRESENCE_UPDATE, onPresenceUpdate);
       socket.off(SOCKET_EVENTS.WORKSPACE_JOINED, onWorkspaceJoined);
       socket.off(SOCKET_EVENTS.WORKSPACE_UPDATED, onWorkspaceUpdated);
+      socket.off(SOCKET_EVENTS.WORKSPACE_DELETED, onWorkspaceDeleted);
       socket.off(SOCKET_EVENTS.MEMBER_ROLE_UPDATED, onMemberRoleUpdated);
       socket.off(SOCKET_EVENTS.MEMBER_REMOVED, onMemberRemoved);
       disconnectSocket();
       setIsConnected(false);
+      useWorkspaceStore.getState().setOnlineUserIds(undefined, []);
     };
-  }, [token, user, isAuthenticated]);
+  }, [token, userId, isAuthenticated]);
 
   useEffect(() => {
     const prevWsId = joinedWorkspaceRef.current;
@@ -196,10 +247,22 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
     }
 
     if (activeWorkspaceId && activeWorkspaceId !== prevWsId && isConnected) {
-      joinWorkspaceRoom(activeWorkspaceId);
+      if (userId) {
+        useWorkspaceStore.getState().setOnlineUserIds(activeWorkspaceId, [userId]);
+      }
+      joinWorkspaceRoom(activeWorkspaceId, (ack) => {
+        if (ack?.success && Array.isArray(ack.onlineUserIds)) {
+          useWorkspaceStore
+            .getState()
+            .setOnlineUserIds(
+              ack.workspaceId ?? activeWorkspaceId,
+              ack.onlineUserIds
+            );
+        }
+      });
       joinedWorkspaceRef.current = activeWorkspaceId;
     }
-  }, [activeWorkspaceId, isConnected]);
+  }, [activeWorkspaceId, isConnected, userId]);
 
   return { isConnected };
 }

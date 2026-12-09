@@ -20,9 +20,12 @@ export const SOCKET_EVENTS = {
   TASK_DELETED: "task:deleted",
   TASK_COMMENTED: "task:commented",
   ACTIVITY_CREATED: "activity:created",
+  ACTIVITY_DELETED: "activity_deleted",
+  ACTIVITIES_CLEARED: "activities_cleared",
   AI_GENERATION_COMPLETED: "ai:generation_completed",
   PRESENCE_UPDATE: "presence:update",
   WORKSPACE_UPDATED: "workspace:updated",
+  WORKSPACE_DELETED: "workspace_deleted",
   MEMBER_ROLE_UPDATED: "member:role_updated",
   MEMBER_REMOVED: "member:removed",
   SOCKET_ERROR: "socket:error",
@@ -69,9 +72,23 @@ export const disconnectSocket = (): void => {
   currentToken = null;
 };
 
-export const joinWorkspaceRoom = (workspaceId: string): void => {
+export interface WorkspaceJoinAck {
+  success: boolean;
+  workspaceId?: string;
+  onlineUserIds?: string[];
+  error?: string;
+}
+
+export const joinWorkspaceRoom = (
+  workspaceId: string,
+  onAck?: (response: WorkspaceJoinAck) => void
+): void => {
   if (!socketInstance || !workspaceId) return;
-  socketInstance.emit(SOCKET_EVENTS.WORKSPACE_JOIN, { workspaceId });
+  if (onAck) {
+    socketInstance.emit(SOCKET_EVENTS.WORKSPACE_JOIN, { workspaceId }, onAck);
+  } else {
+    socketInstance.emit(SOCKET_EVENTS.WORKSPACE_JOIN, { workspaceId });
+  }
 };
 
 export const leaveWorkspaceRoom = (workspaceId: string): void => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -83,12 +83,15 @@ export function Sidebar({
     workspaces,
     activeWorkspace,
     members,
+    onlineUserIds,
     activeTab,
     isFetchingWorkspaces,
     hasFetchedWorkspaces,
     setActiveTab,
     selectWorkspace,
   } = useWorkspaceStore();
+
+  const onlineUserSet = useMemo(() => new Set(onlineUserIds), [onlineUserIds]);
 
   const isBootstrappingWorkspace =
     isFetchingWorkspaces || !hasFetchedWorkspaces;
@@ -133,12 +136,12 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "relative flex h-screen shrink-0 flex-col border-r border-zinc-200 bg-white transition-[width] duration-200 dark:border-[#27272A] dark:bg-[#0C0C0F]",
+        "relative flex h-screen shrink-0 flex-col border-r border-zinc-200/80 bg-white transition-[width] duration-200 dark:border-white/[0.06] dark:bg-[#05060A]",
         collapsed ? "w-[68px]" : "w-64"
       )}
     >
       {/* Top Brand + Collapse Row */}
-      <div className="flex h-14 items-center justify-between gap-2 border-b border-zinc-200 px-3 dark:border-[#27272A]">
+      <div className="flex h-14 items-center justify-between gap-2 border-b border-zinc-200/80 px-3 dark:border-white/[0.06]">
         <div className="min-w-0 flex-1 overflow-hidden">
           <BrandLogo size="sm" iconOnly={collapsed} href="/" />
         </div>
@@ -163,7 +166,7 @@ export function Sidebar({
           onClick={() => setSwitcherOpen((prev) => !prev)}
           title={activeWorkspace?.name ?? "Select Workspace"}
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/80 p-2 text-left transition-colors hover:border-zinc-300 hover:bg-zinc-100/80 dark:border-[#27272A] dark:bg-[#18181B]/90 dark:hover:border-zinc-700 dark:hover:bg-[#18181B]",
+            "flex w-full items-center gap-2.5 rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-2 text-left transition-colors hover:border-zinc-300 hover:bg-zinc-100/80 dark:border-white/[0.06] dark:bg-white/[0.03] dark:hover:border-white/[0.12] dark:hover:bg-white/[0.05]",
             collapsed && "justify-center p-1.5"
           )}
         >
@@ -298,8 +301,8 @@ export function Sidebar({
                 "group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors",
                 collapsed && "justify-center px-2",
                 isActive
-                  ? "bg-[#6366F1]/12 text-[#6366F1] dark:bg-[#18181B] dark:text-zinc-50 ring-1 ring-[#6366F1]/25 dark:ring-[#27272A]"
-                  : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-100"
+                  ? "bg-[#6366F1]/10 text-[#6366F1] dark:bg-white/[0.06] dark:text-white dark:ring-1 dark:ring-white/[0.08]"
+                  : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-100"
               )}
             >
               {isActive && (
@@ -329,7 +332,7 @@ export function Sidebar({
       </nav>
 
       {/* Team Members Section */}
-      <div className="mt-5 flex min-h-0 flex-1 flex-col border-t border-zinc-200 px-3 pt-4 dark:border-[#27272A]">
+      <div className="mt-5 flex min-h-0 flex-1 flex-col border-t border-zinc-200/80 px-3 pt-4 dark:border-white/[0.06]">
         {!collapsed ? (
           <>
             <div className="mb-2 flex items-center justify-between px-2">
@@ -369,12 +372,13 @@ export function Sidebar({
                 members.map((member) => (
                   <div
                     key={member.id}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-zinc-100/80 dark:hover:bg-zinc-800/40"
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-zinc-100/80 dark:hover:bg-white/[0.04]"
                   >
                     <Avatar
                       name={member.user.name}
                       avatarUrl={member.user.avatarUrl}
                       size="xs"
+                      isOnline={onlineUserSet.has(member.user.id)}
                     />
                     <span className="min-w-0 flex-1 truncate text-xs text-zinc-700 dark:text-zinc-300">
                       {member.user.name}
@@ -404,6 +408,7 @@ export function Sidebar({
                   name={member.user.name}
                   avatarUrl={member.user.avatarUrl}
                   size="xs"
+                  isOnline={onlineUserSet.has(member.user.id)}
                 />
               ))}
             </div>
@@ -412,7 +417,7 @@ export function Sidebar({
       </div>
 
       {/* Footer: Theme Toggle + User Profile */}
-      <div className="border-t border-zinc-200 p-3 dark:border-[#27272A]">
+      <div className="border-t border-zinc-200/80 p-3 dark:border-white/[0.06]">
         <div
           className={cn(
             "flex items-center gap-2",
@@ -430,18 +435,10 @@ export function Sidebar({
             )}
             {!collapsed && user && (
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                    {user.name}
-                  </p>
-                  {activeWorkspace && (
-                    <RoleBadge
-                      role={activeWorkspace.role}
-                      className="px-1 py-0 text-[8px]"
-                    />
-                  )}
-                </div>
-                <p className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">
+                <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                  {user.name}
+                </p>
+                <p className="truncate text-[10px] text-zinc-500">
                   {user.email}
                 </p>
               </div>

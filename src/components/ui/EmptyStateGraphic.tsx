@@ -16,8 +16,8 @@ export function EmptyStateGraphic({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-200/90 px-4 text-center dark:border-white/[0.08] dark:bg-zinc-900/25",
-        compact ? "py-6" : "py-10",
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-200/80 px-4 text-center dark:border-white/[0.06] dark:bg-white/[0.015]",
+        compact ? "py-5" : "py-8",
         className
       )}
     >

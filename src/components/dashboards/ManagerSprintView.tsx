@@ -162,72 +162,62 @@ export function ManagerSprintView() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Header + AI Co-Pilot Quick Launch */}
-      <div className="linear-card relative overflow-hidden p-5 sm:p-6">
+      <div className="linear-card relative overflow-hidden px-5 py-4 sm:px-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-radial-indigo opacity-70"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_90%_at_10%_50%,rgba(245,158,11,0.09)_0%,transparent_70%)]"
         />
         <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 ring-1 ring-amber-500/40">
-              <Target className="h-5 w-5 text-amber-400" />
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04]">
+              <Target className="h-4 w-4 text-amber-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  Sprint &amp; Workload Hub
-                </h2>
-                <RoleBadge role="MANAGER" />
-              </div>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Real-time team capacity, overload detection (&gt;20h), and
-                blocked dependency triage for{" "}
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                  {activeWorkspace.name}
-                </span>
-                .
-              </p>
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                Sprint &amp; Workload
+              </h2>
+              <RoleBadge role="MANAGER" />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => openAiCoPilot("notes")}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-[#6366F1]/50 hover:text-[#6366F1] dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:text-indigo-300"
+              className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-indigo-400/50 hover:text-indigo-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:text-white"
             >
-              <Wand2 className="h-3.5 w-3.5 text-[#6366F1]" />
-              <span>Meeting-to-Board AI</span>
+              <Wand2 className="h-3.5 w-3.5 text-indigo-400" />
+              <span>Meeting-to-Board</span>
             </button>
             <button
               type="button"
               onClick={() => openAiCoPilot("radar")}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#6366F1] px-3.5 py-2 text-xs font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6]"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#6366F1] px-3 py-1.5 text-xs font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6]"
             >
               <Radar className="h-3.5 w-3.5" />
-              <span>Open AI Burnout Radar</span>
+              <span>Burnout Radar</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Team Capacity & Burnout Matrix */}
+      {/* Team Capacity */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#6366F1]" />
+            <Users className="h-4 w-4 text-indigo-400" />
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Team Capacity &amp; Burnout Matrix
+              Team Capacity
             </h3>
           </div>
           {overloadedCount > 0 ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/12 px-2.5 py-0.5 font-mono text-[10px] font-medium text-rose-600 dark:text-rose-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-rose-500 dark:text-rose-300">
               <Flame className="h-3 w-3" />
               {overloadedCount} overloaded (&gt;{OVERLOAD_THRESHOLD_HOURS}h)
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-              Team capacity balanced
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-500 dark:text-emerald-300">
+              Balanced
             </span>
           )}
         </div>
@@ -326,29 +316,23 @@ export function ManagerSprintView() {
         </StaggerContainer>
       </section>
 
-      {/* Dependency Bottleneck Monitor */}
+      {/* Blocked Dependencies */}
       <section className="linear-card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-5 py-3.5 dark:border-[#27272A]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 px-5 py-3.5 dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-amber-500" />
+            <Lock className="h-4 w-4 text-amber-400" />
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Dependency Bottleneck Monitor
+              Blocked Dependencies
             </h3>
-            <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-600 dark:text-amber-300">
-              {blockedTasks.length} blocked
+            <span className="rounded-md border border-zinc-200/80 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-amber-300">
+              {blockedTasks.length}
             </span>
           </div>
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">
-            Quickly reassign owners or adjust priorities to unblock delivery
-          </span>
         </div>
 
         {blockedTasks.length === 0 ? (
           <div className="p-6">
-            <EmptyStateGraphic
-              title="Zero dependency bottlenecks"
-              subtitle="Every active task across the sprint is currently unblocked."
-            />
+            <EmptyStateGraphic title="No blocked tasks" compact />
           </div>
         ) : (
           <div className="divide-y divide-zinc-100 dark:divide-[#27272A]/80">

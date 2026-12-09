@@ -145,7 +145,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#FAFAFA] dark:bg-[#09090B]">
+    <div className="flex h-screen w-screen overflow-hidden bg-[#FAFAFA] dark:bg-[#040508]">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}

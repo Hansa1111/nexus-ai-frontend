@@ -75,15 +75,15 @@
 
 @layer components {
   .glass-panel {
-    @apply bg-white/80 dark:bg-zinc-900/60 backdrop-blur-xl border border-zinc-200/80 dark:border-white/10;
+    @apply bg-white/85 dark:bg-[#08090E]/90 backdrop-blur-xl border border-zinc-200/80 dark:border-white/[0.08] dark:shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.05)];
   }
 
   .linear-card {
-    @apply bg-white dark:bg-zinc-900/65 dark:backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] rounded-xl;
+    @apply rounded-2xl border border-zinc-200/90 bg-white dark:border-white/[0.06] dark:bg-[#08090E]/90 dark:backdrop-blur-md dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)];
   }
 
   .linear-input {
-    @apply w-full rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50/80 dark:bg-[#09090B]/80 px-3.5 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 transition-all duration-150 focus:outline-none focus:border-[#6366F1] focus:ring-2 focus:ring-[#6366F1]/25 focus:shadow-[0_0_20px_-6px_rgba(99,102,241,0.45)];
+    @apply w-full rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/80 dark:bg-white/[0.03] px-3.5 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-all duration-150 focus:outline-none focus:border-indigo-400/60 dark:focus:bg-white/[0.05] focus:ring-2 focus:ring-[#6366F1]/25 focus:shadow-[0_0_20px_-6px_rgba(99,102,241,0.45)];
   }
 
   .animated-gradient-border {

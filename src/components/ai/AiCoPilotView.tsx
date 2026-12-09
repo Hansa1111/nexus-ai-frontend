@@ -324,20 +324,13 @@ export function AiCoPilotView() {
             </motion.div>
 
             <div>
-              <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-cyan-200 backdrop-blur-md">
+              <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] font-medium text-cyan-200 backdrop-blur-md">
                 <Sparkles className="h-2.5 w-2.5 text-cyan-300" />
                 <span>NEXUSAI CO-PILOT</span>
               </div>
               <h2 className="text-base font-semibold tracking-tight text-white sm:text-lg">
                 AI Sprint &amp; Burnout Co-Pilot
               </h2>
-              <p className="mt-0.5 text-xs text-zinc-300/90">
-                Autonomous task synthesis and workload balancing for{" "}
-                <span className="font-medium text-indigo-200">
-                  {activeWorkspace.name}
-                </span>
-                .
-              </p>
             </div>
           </div>
 
@@ -387,20 +380,20 @@ export function AiCoPilotView() {
             <div className="linear-card p-5 sm:p-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#6366F1]" />
+                  <FileText className="h-4 w-4 text-indigo-400" />
                   <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                    Meeting Transcript &amp; Sprint Notes
+                    Meeting Notes
                   </h3>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setMeetingNotes(SAMPLE_MEETING_NOTES)}
-                    className="rounded-md border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:border-[#6366F1]/50 hover:text-[#6366F1] dark:border-[#27272A] dark:text-zinc-400 dark:hover:text-indigo-300"
+                    className="rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:border-indigo-400/50 hover:text-indigo-500 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-indigo-300"
                   >
-                    Try Sample Notes
+                    Load Sample
                   </button>
-                  <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                  <span className="font-mono text-[10px] text-zinc-500">
                     {meetingNotes.length.toLocaleString()} / 20,000
                   </span>
                 </div>
@@ -411,19 +404,14 @@ export function AiCoPilotView() {
                 maxLength={20_000}
                 value={meetingNotes}
                 onChange={(e) => setMeetingNotes(e.target.value)}
-                placeholder="Paste raw meeting notes, Slack threads, or RFC action items here. Gemini will extract prioritized tasks, effort estimates, assignee suggestions, and dependencies..."
+                placeholder="Paste meeting notes or action items..."
                 className="linear-input min-h-[168px] resize-y font-sans leading-relaxed"
               />
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Matches team members ({members.length}) by name/role and lets
-                  you review every task before writing to{" "}
-                  <span className="font-medium text-zinc-700 dark:text-zinc-200">
-                    {activeBoard?.title ?? "Main Board"}
-                  </span>
-                  .
-                </p>
+                <span className="font-mono text-[11px] text-zinc-500">
+                  {members.length} members · {activeBoard?.title ?? "Main Board"}
+                </span>
 
                 <GlowButton
                   type="button"
@@ -474,18 +462,12 @@ export function AiCoPilotView() {
             {!isParsing && previewTasks.length > 0 && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                      <span>Extracted Tasks Preview</span>
-                      <span className="rounded-md bg-[#6366F1]/15 px-2 py-0.5 font-mono text-[11px] text-[#6366F1]">
-                        {previewTasks.length} tasks · {totalPreviewHours}h
-                      </span>
-                    </h3>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Edit titles, priorities, hours, assignees, or dependencies
-                      before adding them to your board.
-                    </p>
-                  </div>
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    <span>Extracted Tasks</span>
+                    <span className="rounded-md border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-indigo-400">
+                      {previewTasks.length} · {totalPreviewHours}h
+                    </span>
+                  </h3>
 
                   <div className="flex items-center gap-2.5">
                     <button
@@ -705,17 +687,11 @@ export function AiCoPilotView() {
             className="space-y-6"
           >
             {/* Scan Action Card */}
-            <div className="linear-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
-              <div>
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  <Radar className="h-4 w-4 text-amber-500" />
-                  <span>AI Burnout &amp; Bottleneck Radar</span>
-                </h3>
-                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  Scans active tasks, estimated hours, high/urgent density,
-                  overdue items, and blocked dependency chains across your team.
-                </p>
-              </div>
+            <div className="linear-card flex flex-col justify-between gap-4 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                <Radar className="h-4 w-4 text-amber-400" />
+                <span>Burnout &amp; Bottleneck Radar</span>
+              </h3>
 
               <GlowButton
                 type="button"
@@ -756,17 +732,12 @@ export function AiCoPilotView() {
 
             {/* Empty Prompt before first scan */}
             {!isScanning && !radarReport && (
-              <div className="linear-card flex flex-col items-center justify-center p-12 text-center">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/12 ring-1 ring-amber-500/35">
-                  <ShieldAlert className="h-5 w-5 text-amber-500" />
+              <div className="linear-card flex flex-col items-center justify-center p-10 text-center">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04]">
+                  <ShieldAlert className="h-4 w-4 text-amber-400" />
                 </div>
-                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                  No health scan run yet
-                </p>
-                <p className="mt-1 max-w-md text-xs text-zinc-500 dark:text-zinc-400">
-                  Click &ldquo;Scan Workspace Health&rdquo; to let Gemini detect
-                  burnout risks, blocked chains, and 1-click reassignment
-                  opportunities.
+                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  Run a health scan to detect overload and bottlenecks
                 </p>
               </div>
             )}

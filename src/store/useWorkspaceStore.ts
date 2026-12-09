@@ -137,6 +137,7 @@ interface WorkspaceState {
     workspaceId: string,
     payload: UpdateWorkspacePayload
   ) => Promise<WorkspaceSummary>;
+  deleteWorkspace: (workspaceId: string) => Promise<void>;
   inviteMember: (
     workspaceId: string,
     payload: InviteMemberPayload
@@ -147,6 +148,9 @@ interface WorkspaceState {
     role: WorkspaceRole
   ) => Promise<WorkspaceMember>;
   removeMember: (workspaceId: string, memberId: string) => Promise<void>;
+  setActivityLogs: (workspaceId: string, logs: ActivityLog[]) => void;
+  deleteActivity: (workspaceId: string, activityId: string) => Promise<void>;
+  clearActivities: (workspaceId: string) => Promise<void>;
   setOnlineUserIds: (workspaceId: string | undefined, userIds: string[]) => void;
 
   // Board, Column & Task CRUD + Optimistic DnD + Time & Comments
@@ -185,9 +189,18 @@ interface WorkspaceState {
   }) => void;
   handleBoardRefreshed: (payload: { boardId: string }) => void;
   handleActivityCreated: (activity: ActivityLog) => void;
+  handleActivityDeleted: (payload: {
+    workspaceId: string;
+    activityId: string;
+  }) => void;
+  handleActivitiesCleared: (payload: { workspaceId: string }) => void;
   handleWorkspaceUpdated: (payload: {
     workspaceId: string;
     workspace: Partial<WorkspaceSummary>;
+  }) => void;
+  handleWorkspaceDeleted: (payload: {
+    workspaceId: string;
+    workspaceName?: string;
   }) => void;
   handleMemberRoleUpdated: (payload: {
     workspaceId: string;
@@ -913,6 +926,89 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
+  setActivityLogs: (workspaceId, logs) => {
+    set((state) => {
+      if (
+        state.activeWorkspace &&
+        state.activeWorkspace.id !== workspaceId
+      ) {
+        return state;
+      }
+      return {
+        activityLogs: logs,
+        activeWorkspace: state.activeWorkspace
+          ? { ...state.activeWorkspace, activityLogs: logs }
+          : null,
+      };
+    });
+  },
+
+  deleteWorkspace: async (workspaceId) => {
+    try {
+      await api.delete(`/workspaces/${workspaceId}`);
+      get().handleWorkspaceDeleted({ workspaceId });
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Failed to delete workspace"));
+    }
+  },
+
+  deleteActivity: async (workspaceId, activityId) => {
+    const prevLogs = get().activityLogs;
+    const prevWsLogs = get().activeWorkspace?.activityLogs;
+
+    // Optimistic removal
+    const nextLogs = prevLogs.filter((log) => log.id !== activityId);
+    set((state) => ({
+      activityLogs: nextLogs,
+      activeWorkspace:
+        state.activeWorkspace?.id === workspaceId
+          ? { ...state.activeWorkspace, activityLogs: nextLogs }
+          : state.activeWorkspace,
+    }));
+
+    try {
+      await api.delete(`/workspaces/${workspaceId}/activities/${activityId}`);
+    } catch (err) {
+      // Roll back on failure
+      set((state) => ({
+        activityLogs: prevLogs,
+        activeWorkspace:
+          state.activeWorkspace?.id === workspaceId && prevWsLogs
+            ? { ...state.activeWorkspace, activityLogs: prevWsLogs }
+            : state.activeWorkspace,
+      }));
+      throw new Error(getApiErrorMessage(err, "Failed to delete activity"));
+    }
+  },
+
+  clearActivities: async (workspaceId) => {
+    const prevLogs = get().activityLogs;
+    const prevWsLogs = get().activeWorkspace?.activityLogs;
+
+    // Optimistic clear
+    set((state) => ({
+      activityLogs: [],
+      activeWorkspace:
+        state.activeWorkspace?.id === workspaceId
+          ? { ...state.activeWorkspace, activityLogs: [] }
+          : state.activeWorkspace,
+    }));
+
+    try {
+      await api.delete(`/workspaces/${workspaceId}/activities`);
+    } catch (err) {
+      // Roll back on failure
+      set((state) => ({
+        activityLogs: prevLogs,
+        activeWorkspace:
+          state.activeWorkspace?.id === workspaceId && prevWsLogs
+            ? { ...state.activeWorkspace, activityLogs: prevWsLogs }
+            : state.activeWorkspace,
+      }));
+      throw new Error(getApiErrorMessage(err, "Failed to clear activity log"));
+    }
+  },
+
   createColumn: async (boardId, title) => {
     try {
       const response = await api.post<ApiSuccessResponse<{ column: Column }>>(
@@ -1270,6 +1366,44 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
+  handleActivityDeleted: ({ workspaceId, activityId }) => {
+    set((state) => {
+      if (
+        state.activeWorkspace &&
+        state.activeWorkspace.id !== workspaceId
+      ) {
+        return state;
+      }
+      if (!state.activityLogs.some((log) => log.id === activityId)) {
+        return state;
+      }
+      const nextLogs = state.activityLogs.filter((log) => log.id !== activityId);
+      return {
+        activityLogs: nextLogs,
+        activeWorkspace: state.activeWorkspace
+          ? { ...state.activeWorkspace, activityLogs: nextLogs }
+          : null,
+      };
+    });
+  },
+
+  handleActivitiesCleared: ({ workspaceId }) => {
+    set((state) => {
+      if (
+        state.activeWorkspace &&
+        state.activeWorkspace.id !== workspaceId
+      ) {
+        return state;
+      }
+      return {
+        activityLogs: [],
+        activeWorkspace: state.activeWorkspace
+          ? { ...state.activeWorkspace, activityLogs: [] }
+          : null,
+      };
+    });
+  },
+
   handleWorkspaceUpdated: ({ workspaceId, workspace }) => {
     set((state) => ({
       workspaces: state.workspaces.map((ws) =>
@@ -1296,6 +1430,73 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
             }
           : state.activeWorkspace,
     }));
+  },
+
+  handleWorkspaceDeleted: ({ workspaceId }) => {
+    const state = get();
+    const remainingWorkspaces = state.workspaces.filter(
+      (ws) => ws.id !== workspaceId
+    );
+    const wasActive =
+      state.activeWorkspace?.id === workspaceId ||
+      state.activeWorkspaceId === workspaceId;
+    const ownerUserId = state.cacheOwnerUserId ?? getCurrentSessionUserId();
+
+    if (!wasActive) {
+      set({ workspaces: remainingWorkspaces });
+      if (ownerUserId) {
+        writeWorkspaceCache({
+          userId: ownerUserId,
+          workspaces: remainingWorkspaces,
+          activeWorkspaceId: state.activeWorkspaceId,
+          activeWorkspace: state.activeWorkspace,
+          activeBoard: state.activeBoard,
+          members: state.members,
+          activityLogs: state.activityLogs,
+          cachedAt: Date.now(),
+        });
+      }
+      return;
+    }
+
+    const nextWorkspace = remainingWorkspaces[0] ?? null;
+    if (!nextWorkspace) {
+      clearWorkspaceCache(ownerUserId);
+      set({
+        workspaces: [],
+        activeWorkspaceId: null,
+        activeWorkspace: null,
+        activeBoard: null,
+        members: [],
+        onlineUserIds: [],
+        activityLogs: [],
+        taskCommentsByTaskId: {},
+        hasFetchedWorkspaces: true,
+        isFetchingWorkspaces: false,
+        isLoadingWorkspaces: false,
+      });
+      return;
+    }
+
+    saveActiveWorkspaceId(ownerUserId, nextWorkspace.id);
+    set({
+      workspaces: remainingWorkspaces,
+      activeWorkspaceId: nextWorkspace.id,
+      activeWorkspace: null,
+      activeBoard: null,
+      members: [],
+      onlineUserIds: [],
+      activityLogs: [],
+      taskCommentsByTaskId: {},
+      hasFetchedWorkspaces: true,
+      isFetchingWorkspaces: false,
+    });
+
+    void get()
+      .selectWorkspace(nextWorkspace.id, {
+        knownBoardId: nextWorkspace.primaryBoardId ?? null,
+      })
+      .catch(() => {});
   },
 
   handleMemberRoleUpdated: ({ workspaceId, member }) => {

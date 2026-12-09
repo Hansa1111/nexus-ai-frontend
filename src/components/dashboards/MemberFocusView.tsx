@@ -245,27 +245,21 @@ export function MemberFocusView() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Header */}
-      <div className="linear-card relative overflow-hidden p-5 sm:p-6">
+      <div className="linear-card relative overflow-hidden px-5 py-4 sm:px-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-radial-indigo opacity-60"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_90%_at_10%_50%,rgba(34,211,238,0.09)_0%,transparent_70%)]"
         />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 ring-1 ring-cyan-500/40">
-              <Crosshair className="h-5 w-5 text-cyan-400" />
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04]">
+              <Crosshair className="h-4 w-4 text-cyan-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  My Focus Hub
-                </h2>
-                <RoleBadge role={activeWorkspace.role} />
-              </div>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Your prioritized execution queue, 1-click status transitions,
-                and focus time tracker.
-              </p>
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                My Focus
+              </h2>
+              <RoleBadge role={activeWorkspace.role} />
             </div>
           </div>
         </div>
@@ -331,23 +325,20 @@ export function MemberFocusView() {
 
       {/* Main Split: Priority Queue + Focus Timer */}
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* My Priority Action Queue */}
+        {/* Priority Queue */}
         <div className="linear-card overflow-hidden lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-[#27272A]">
+          <div className="flex items-center justify-between border-b border-zinc-200/80 px-5 py-3.5 dark:border-white/[0.06]">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              My Priority Action Queue
+              Priority Queue
             </h3>
-            <span className="font-mono text-[11px] text-zinc-400">
+            <span className="font-mono text-[11px] text-zinc-500">
               {myPendingTasks.length} active
             </span>
           </div>
 
           {myPendingTasks.length === 0 ? (
             <div className="p-6">
-              <EmptyStateGraphic
-                title="All caught up — zero pending tasks"
-                subtitle="Enjoy the clear focus queue or pick up an unassigned task from the Kanban Board."
-              />
+              <EmptyStateGraphic title="All caught up" compact />
             </div>
           ) : (
             <div className="divide-y divide-zinc-100 dark:divide-[#27272A]/80">

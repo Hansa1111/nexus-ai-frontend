@@ -11,6 +11,7 @@ import {
   Layers,
   Loader2,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import {
   Bar,
@@ -39,7 +40,6 @@ import { cn, formatActionLabel, formatRelativeTime } from "@/lib/utils";
 import { useThemeStore } from "@/store/useThemeStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import type {
-  ActivityLog,
   ApiSuccessResponse,
   TaskPriority,
   WorkspaceAnalyticsData,
@@ -110,17 +110,31 @@ function LinearChartTooltip({ active, label, payload }: CustomTooltipProps) {
 
 export function AnalyticsView() {
   const theme = useThemeStore((state) => state.theme);
-  const { activeWorkspace, activeBoard, activityLogs: storeActivityLogs } =
-    useWorkspaceStore();
+  const {
+    activeWorkspace,
+    activeBoard,
+    activityLogs: storeActivityLogs,
+    setActivityLogs,
+    deleteActivity,
+    clearActivities,
+  } = useWorkspaceStore();
 
   const [analytics, setAnalytics] = useState<WorkspaceAnalyticsData | null>(
     null
   );
-  const [fetchedLogs, setFetchedLogs] = useState<ActivityLog[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [workloadMetric, setWorkloadMetric] = useState<"tasks" | "hours">(
     "tasks"
   );
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const [deletingActivityIds, setDeletingActivityIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
 
   const fetchData = useCallback(
     async (workspaceId: string, showToast = false) => {
@@ -136,7 +150,10 @@ export function AnalyticsView() {
         ]);
 
         setAnalytics(analyticsRes.data.data);
-        setFetchedLogs(workspaceRes.data.data.workspace.activityLogs ?? []);
+        setActivityLogs(
+          workspaceId,
+          workspaceRes.data.data.workspace.activityLogs ?? []
+        );
         if (showToast) {
           toast.success("Analytics refreshed");
         }
@@ -148,7 +165,7 @@ export function AnalyticsView() {
         setIsLoading(false);
       }
     },
-    []
+    [setActivityLogs]
   );
 
   useEffect(() => {
@@ -156,22 +173,49 @@ export function AnalyticsView() {
     void fetchData(activeWorkspace.id, false);
   }, [activeWorkspace?.id, fetchData]);
 
-  // Merge freshly fetched logs with real-time Socket.io activity logs
+  // Single source of truth synced with real-time Socket.io creates/deletes/clears
   const mergedActivityLogs = useMemo(() => {
-    const byId = new Map<string, ActivityLog>();
-    for (const log of [...storeActivityLogs, ...fetchedLogs]) {
-      if (activeWorkspace && log.workspaceId !== activeWorkspace.id) continue;
-      if (!byId.has(log.id)) {
-        byId.set(log.id, log);
-      }
-    }
-    return Array.from(byId.values())
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      )
+    return storeActivityLogs
+      .filter((log) => !activeWorkspace || log.workspaceId === activeWorkspace.id)
       .slice(0, 50);
-  }, [storeActivityLogs, fetchedLogs, activeWorkspace]);
+  }, [storeActivityLogs, activeWorkspace]);
+
+  const canManageActivities =
+    activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER";
+
+  const handleDeleteActivity = async (activityId: string) => {
+    if (!activeWorkspace) return;
+    setDeletingActivityIds((prev) => [...prev, activityId]);
+    try {
+      await deleteActivity(activeWorkspace.id, activityId);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to delete activity"
+      );
+    } finally {
+      setDeletingActivityIds((prev) => prev.filter((id) => id !== activityId));
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (!activeWorkspace) return;
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setIsClearing(true);
+    try {
+      await clearActivities(activeWorkspace.id);
+      setConfirmClear(false);
+      toast.success("Activity feed cleared");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to clear activity feed"
+      );
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   // Compute total estimated hours (from analytics workload + unassigned tasks on board if any)
   const totalEstimatedHours = useMemo(() => {
@@ -255,28 +299,19 @@ export function AnalyticsView() {
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-50">
-            <BarChart3 className="h-4 w-4 text-[#6366F1]" />
-            <span>Workspace Analytics &amp; Activity</span>
-          </h2>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-            Real-time delivery health, member workload, and audit trail for{" "}
-            <span className="font-medium text-zinc-700 dark:text-zinc-200">
-              {activeWorkspace.name}
-            </span>
-            .
-          </p>
-        </div>
+        <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+          <BarChart3 className="h-4 w-4 text-indigo-400" />
+          <span>Analytics &amp; Activity</span>
+        </h2>
 
         <button
           type="button"
           disabled={isLoading}
           onClick={() => void fetchData(activeWorkspace.id, true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:bg-zinc-800"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:bg-white/[0.08]"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-          <span>Refresh Metrics</span>
+          <span>Refresh</span>
         </button>
       </div>
 
@@ -374,18 +409,11 @@ export function AnalyticsView() {
       {/* Member Workload Bar Chart */}
       <div className="linear-card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Team Member Workload
-            </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {workloadMetric === "tasks"
-                ? "Completed vs pending tasks assigned per team member."
-                : "Total estimated hours assigned per team member."}
-            </p>
-          </div>
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            Member Workload
+          </h3>
 
-          <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-[11px] dark:border-[#27272A] dark:bg-[#09090B]">
+          <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-[11px] dark:border-white/[0.08] dark:bg-white/[0.03]">
             <button
               type="button"
               onClick={() => setWorkloadMetric("tasks")}
@@ -487,16 +515,13 @@ export function AnalyticsView() {
         <div className="linear-card p-5">
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Tasks by Status
+              By Status
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Distribution across board workflow columns.
-            </p>
           </div>
 
           {summary.totalTasks === 0 ? (
-            <div className="flex h-60 items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">
-              Create tasks on your board to visualize status distribution.
+            <div className="flex h-60 items-center justify-center text-xs text-zinc-500">
+              No tasks yet
             </div>
           ) : (
             <div className="grid items-center gap-4 sm:grid-cols-2">
@@ -559,11 +584,8 @@ export function AnalyticsView() {
         <div className="linear-card p-5">
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Tasks by Priority
+              By Priority
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Volume breakdown across LOW, MEDIUM, HIGH, and URGENT.
-            </p>
           </div>
 
           <div className="h-56 w-full">
@@ -666,59 +688,93 @@ export function AnalyticsView() {
         </div>
       )}
 
-      {/* Live Activity Audit Feed */}
+      {/* Activity Feed */}
       <div className="linear-card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-[#27272A]">
+        <div className="flex items-center justify-between border-b border-zinc-200/80 px-5 py-3.5 dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#6366F1]" />
+            <Activity className="h-4 w-4 text-indigo-400" />
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Live Activity Audit Feed
+              Activity
             </h3>
+            <span className="rounded-md border border-zinc-200/80 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
+              {mergedActivityLogs.length}
+            </span>
           </div>
-          <span className="font-mono text-[10px] text-zinc-400">
-            {mergedActivityLogs.length} recent event
-            {mergedActivityLogs.length === 1 ? "" : "s"}
-          </span>
+
+          {canManageActivities && mergedActivityLogs.length > 0 && (
+            <button
+              type="button"
+              disabled={isClearing}
+              onClick={() => void handleClearAll()}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all disabled:opacity-50",
+                confirmClear
+                  ? "border-rose-500/40 bg-rose-500/15 text-rose-400"
+                  : "border-transparent text-zinc-400 hover:border-rose-500/20 hover:bg-rose-500/10 hover:text-rose-400"
+              )}
+            >
+              {isClearing && <Loader2 className="h-3 w-3 animate-spin" />}
+              <span>{confirmClear ? "Confirm Clear?" : "Clear All"}</span>
+            </button>
+          )}
         </div>
 
         {mergedActivityLogs.length === 0 ? (
           <div className="p-5">
-            <EmptyStateGraphic
-              title="No workspace activity yet"
-              subtitle="Task movements, comments, and role updates stream here in real time."
-            />
+            <EmptyStateGraphic title="No activity yet" compact />
           </div>
         ) : (
-          <div className="relative divide-y divide-zinc-100 dark:divide-[#27272A]/80">
-            {mergedActivityLogs.map((log) => (
-              <div
-                key={log.id}
-                className="flex items-center justify-between gap-4 px-5 py-3 text-xs transition-colors hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar
-                    name={log.user.name}
-                    avatarUrl={log.user.avatarUrl}
-                    size="xs"
-                  />
-                  <p className="truncate text-zinc-700 dark:text-zinc-300">
-                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                      {log.user.name}
-                    </span>{" "}
-                    <span className="text-zinc-500 dark:text-zinc-400">
-                      {formatActionLabel(log.action).toLowerCase()}
-                    </span>{" "}
-                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                      {log.entityTitle}
-                    </span>
-                  </p>
-                </div>
+          <div className="relative divide-y divide-zinc-100 dark:divide-white/[0.05]">
+            {mergedActivityLogs.map((log) => {
+              const isDeleting = deletingActivityIds.includes(log.id);
+              return (
+                <div
+                  key={log.id}
+                  className="group flex items-center justify-between gap-4 px-5 py-3.5 text-xs transition-colors hover:bg-zinc-50/70 dark:hover:bg-white/[0.02]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar
+                      name={log.user.name}
+                      avatarUrl={log.user.avatarUrl}
+                      size="xs"
+                    />
+                    <p className="truncate text-zinc-700 dark:text-zinc-300">
+                      <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                        {log.user.name}
+                      </span>{" "}
+                      <span className="text-zinc-500 dark:text-zinc-400">
+                        {formatActionLabel(log.action).toLowerCase()}
+                      </span>{" "}
+                      <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                        {log.entityTitle}
+                      </span>
+                    </p>
+                  </div>
 
-                <span className="shrink-0 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
-                  {formatRelativeTime(log.createdAt)}
-                </span>
-              </div>
-            ))}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                      {formatRelativeTime(log.createdAt)}
+                    </span>
+                    {canManageActivities && (
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => void handleDeleteActivity(log.id)}
+                        title="Delete activity"
+                        aria-label="Delete activity"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 opacity-0 transition-all hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100 disabled:opacity-40"
+                      >
+                        {isDeleting ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

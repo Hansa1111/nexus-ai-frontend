@@ -43,9 +43,12 @@ export function AdminControlView() {
     onlineUserIds,
     activityLogs,
     updateWorkspace,
+    deleteWorkspace,
     updateMemberRole,
     removeMember,
     deleteColumn,
+    deleteActivity,
+    clearActivities,
   } = useWorkspaceStore();
 
   const [wsName, setWsName] = useState(activeWorkspace?.name ?? "");
@@ -53,6 +56,8 @@ export function AdminControlView() {
     activeWorkspace?.description ?? ""
   );
   const [isSavingWorkspace, setIsSavingWorkspace] = useState(false);
+  const [confirmDeleteWorkspace, setConfirmDeleteWorkspace] = useState(false);
+  const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
 
   const [updatingRoleIds, setUpdatingRoleIds] = useState<string[]>([]);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
@@ -61,6 +66,15 @@ export function AdminControlView() {
 
   const [auditSearch, setAuditSearch] = useState("");
   const [auditActionFilter, setAuditActionFilter] = useState("ALL");
+  const [confirmClearAudit, setConfirmClearAudit] = useState(false);
+  const [isClearingAudit, setIsClearingAudit] = useState(false);
+  const [deletingActivityIds, setDeletingActivityIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!confirmClearAudit) return;
+    const timer = window.setTimeout(() => setConfirmClearAudit(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmClearAudit]);
 
   const activeWorkspaceId = activeWorkspace?.id;
   const activeWorkspaceName = activeWorkspace?.name ?? "";
@@ -70,7 +84,17 @@ export function AdminControlView() {
     if (!activeWorkspaceId) return;
     setWsName(activeWorkspaceName);
     setWsDescription(activeWorkspaceDesc);
+    setConfirmDeleteWorkspace(false);
   }, [activeWorkspaceId, activeWorkspaceName, activeWorkspaceDesc]);
+
+  useEffect(() => {
+    if (!confirmDeleteWorkspace) return;
+    const timer = window.setTimeout(
+      () => setConfirmDeleteWorkspace(false),
+      6000
+    );
+    return () => window.clearTimeout(timer);
+  }, [confirmDeleteWorkspace]);
 
   const onlineUserSet = useMemo(() => new Set(onlineUserIds), [onlineUserIds]);
 
@@ -197,6 +221,66 @@ export function AdminControlView() {
     }
   };
 
+  const handleDeleteActivity = async (activityId: string) => {
+    setDeletingActivityIds((prev) => [...prev, activityId]);
+    try {
+      await deleteActivity(activeWorkspace.id, activityId);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to delete activity"
+      );
+    } finally {
+      setDeletingActivityIds((prev) => prev.filter((id) => id !== activityId));
+    }
+  };
+
+  const handleClearAllActivities = async () => {
+    if (!confirmClearAudit) {
+      setConfirmClearAudit(true);
+      return;
+    }
+    setIsClearingAudit(true);
+    try {
+      await clearActivities(activeWorkspace.id);
+      setConfirmClearAudit(false);
+      toast.success("Activity log cleared");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to clear activity log"
+      );
+    } finally {
+      setIsClearingAudit(false);
+    }
+  };
+
+  const handleDeleteWorkspace = async () => {
+    if (!confirmDeleteWorkspace) {
+      setConfirmDeleteWorkspace(true);
+      return;
+    }
+
+    const deletedName = activeWorkspace.name;
+    setIsDeletingWorkspace(true);
+    try {
+      await deleteWorkspace(activeWorkspace.id);
+      setConfirmDeleteWorkspace(false);
+      toast.success(`Deleted workspace "${deletedName}"`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to delete workspace"
+      );
+    } finally {
+      setIsDeletingWorkspace(false);
+    }
+  };
+
+  const canDeleteWorkspace =
+    activeWorkspace.role === "ADMIN" ||
+    activeWorkspace.ownerId === currentUser?.id;
+
+  const canManageActivities =
+    activeWorkspace.role === "ADMIN" || activeWorkspace.role === "MANAGER";
+
   const onlineCount = members.filter((m) =>
     onlineUserSet.has(m.user.id)
   ).length;
@@ -205,39 +289,30 @@ export function AdminControlView() {
     <StaggerContainer className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* Header Banner */}
       <StaggerItem>
-      <div className="linear-card relative overflow-hidden p-5 sm:p-6">
+      <div className="linear-card relative overflow-hidden px-5 py-4 sm:px-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-radial-indigo opacity-75"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_90%_at_10%_50%,rgba(99,102,241,0.12)_0%,transparent_70%)]"
         />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 ring-1 ring-violet-500/40 shadow-glow">
-              <Shield className="h-5 w-5 text-violet-400" />
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04]">
+              <Shield className="h-4 w-4 text-indigo-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  Admin Control Center
-                </h2>
-                <RoleBadge role="ADMIN" />
-              </div>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Governance, RBAC access controls, workflow columns, and security
-                audit logs for{" "}
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                  {activeWorkspace.name}
-                </span>
-                .
-              </p>
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                Admin Control Center
+              </h2>
+              <RoleBadge role="ADMIN" />
             </div>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="rounded-lg border border-zinc-200 bg-white/80 px-2.5 py-1 dark:border-[#27272A] dark:bg-[#09090B]/70">
-              ID: {formatShortId(activeWorkspace.id, "WS")}
+          <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            <span className="rounded-lg border border-zinc-200/80 bg-zinc-50 px-2.5 py-1 dark:border-white/[0.08] dark:bg-white/[0.03]">
+              {formatShortId(activeWorkspace.id, "WS")}
             </span>
-            <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-600 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200/80 bg-zinc-50 px-2.5 py-1 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               {onlineCount}/{members.length} online
             </span>
           </div>
@@ -245,7 +320,7 @@ export function AdminControlView() {
       </div>
       </StaggerItem>
 
-      {/* Row 1: Workspace Governance + Workflow Columns Governance */}
+      {/* Row 1: Workspace Settings + Workflow Columns */}
       <StaggerItem>
       <div className="grid gap-6 lg:grid-cols-5">
         <form
@@ -254,13 +329,12 @@ export function AdminControlView() {
         >
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Settings2 className="h-4 w-4 text-[#6366F1]" />
+              <Settings2 className="h-4 w-4 text-indigo-400" />
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Workspace Governance
+                Workspace Settings
               </h3>
             </div>
-            <span className="font-mono text-[10px] text-zinc-400">
-              Created{" "}
+            <span className="font-mono text-[10px] text-zinc-500">
               {new Date(activeWorkspace.createdAt).toLocaleDateString(
                 undefined,
                 { month: "short", day: "numeric", year: "numeric" }
@@ -272,7 +346,7 @@ export function AdminControlView() {
             <div>
               <label
                 htmlFor="admin-ws-name"
-                className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400"
               >
                 Workspace Name
               </label>
@@ -290,7 +364,7 @@ export function AdminControlView() {
             <div>
               <label
                 htmlFor="admin-ws-desc"
-                className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400"
               >
                 Description
               </label>
@@ -300,54 +374,87 @@ export function AdminControlView() {
                 maxLength={500}
                 value={wsDescription}
                 onChange={(e) => setWsDescription(e.target.value)}
-                placeholder="Describe this workspace's scope and mission..."
+                placeholder="Workspace mission..."
                 className="linear-input resize-none"
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3.5 dark:border-[#27272A]">
-              <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                <Crown className="h-3.5 w-3.5 text-amber-500" />
-                <span>
-                  Owner:{" "}
-                  <strong className="font-medium text-zinc-800 dark:text-zinc-200">
-                    {activeWorkspace.owner?.name ?? "Workspace Owner"}
-                  </strong>
-                </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3.5 dark:border-white/[0.06]">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  <Crown className="h-3.5 w-3.5 text-amber-400/90" />
+                  <span className="font-medium text-zinc-800 dark:text-zinc-200">
+                    {activeWorkspace.owner?.name ?? "Owner"}
+                  </span>
+                </div>
+
+                {canDeleteWorkspace && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isDeletingWorkspace}
+                      onClick={() => void handleDeleteWorkspace()}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all disabled:opacity-50",
+                        confirmDeleteWorkspace
+                          ? "border-rose-500/45 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25"
+                          : "border-zinc-200 text-zinc-500 hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-400 dark:border-white/[0.08] dark:text-zinc-400"
+                      )}
+                    >
+                      {isDeletingWorkspace ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {confirmDeleteWorkspace
+                          ? "Confirm Delete?"
+                          : "Delete Workspace"}
+                      </span>
+                    </button>
+
+                    {confirmDeleteWorkspace && !isDeletingWorkspace && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteWorkspace(false)}
+                        className="rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-zinc-200"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <button
                 type="submit"
-                disabled={isSavingWorkspace || !isDirty}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#6366F1] px-3.5 py-2 text-xs font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6] disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={isSavingWorkspace || isDeletingWorkspace || !isDirty}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#6366F1] px-3.5 py-2 text-xs font-medium text-white shadow-glow transition-colors hover:bg-[#5558E6] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {isSavingWorkspace ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Save className="h-3.5 w-3.5" />
                 )}
-                <span>Save Workspace</span>
+                <span>Save Changes</span>
               </button>
             </div>
           </div>
         </form>
 
-        {/* Board Columns Governance */}
+        {/* Workflow Columns */}
         <div className="linear-card p-5 lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Kanban className="h-4 w-4 text-[#6366F1]" />
+              <Kanban className="h-4 w-4 text-indigo-400" />
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Board Columns
+                Workflow Columns
               </h3>
             </div>
-            <span className="font-mono text-[10px] text-zinc-400">
-              {activeBoard?.columns.length ?? 0} columns
+            <span className="rounded-md border border-zinc-200/80 bg-zinc-50 px-2 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
+              {activeBoard?.columns.length ?? 0}
             </span>
           </div>
-          <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
-            Empty columns can be safely removed by an Admin.
-          </p>
 
           <div className="space-y-2">
             {(activeBoard?.columns ?? []).map((col) => {
@@ -358,14 +465,14 @@ export function AdminControlView() {
               return (
                 <div
                   key={col.id}
-                  className="flex items-center justify-between rounded-lg border border-zinc-200/80 bg-zinc-50/70 px-3 py-2 text-xs dark:border-[#27272A] dark:bg-[#09090B]/60"
+                  className="group flex items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5 text-xs transition-colors dark:border-white/[0.06] dark:bg-white/[0.02] dark:hover:border-white/[0.1]"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <span className="font-medium text-zinc-800 dark:text-zinc-200">
                       {col.title}
                     </span>
-                    <span className="rounded bg-zinc-200/70 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                      {col.tasks.length} tasks
+                    <span className="rounded-md border border-zinc-200/80 bg-white px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
+                      {col.tasks.length}
                     </span>
                   </div>
 
@@ -377,18 +484,18 @@ export function AdminControlView() {
                         void handleDeleteEmptyColumn(col.id, col.title)
                       }
                       title="Delete empty column"
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-rose-500 transition-colors hover:bg-rose-500/10 disabled:opacity-50"
+                      aria-label={`Delete ${col.title}`}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 opacity-40 transition-all hover:bg-rose-500/10 hover:text-rose-400 hover:opacity-100 group-hover:opacity-80 disabled:opacity-30"
                     >
                       {isDeleting ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       )}
-                      <span>Delete</span>
                     </button>
                   ) : (
-                    <span className="font-mono text-[10px] text-zinc-400">
-                      {isOnlyColumn ? "Required" : "In use"}
+                    <span className="font-mono text-[10px] text-zinc-500">
+                      {isOnlyColumn ? "Default" : "Active"}
                     </span>
                   )}
                 </div>
@@ -399,34 +506,34 @@ export function AdminControlView() {
       </div>
       </StaggerItem>
 
-      {/* Row 2: Team & RBAC Matrix Table */}
+      {/* Row 2: Team & Permissions */}
       <StaggerItem>
       <div className="linear-card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-5 py-3.5 dark:border-[#27272A]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 px-5 py-3.5 dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#6366F1]" />
+            <Users className="h-4 w-4 text-indigo-400" />
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Team &amp; RBAC Matrix
+              Team &amp; Permissions
             </h3>
           </div>
-          <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-            {members.length} member{members.length === 1 ? "" : "s"} ·{" "}
-            {adminCount} admin{adminCount === 1 ? "" : "s"}
+          <span className="font-mono text-[11px] text-zinc-500">
+            {members.length} members · {adminCount} admin
+            {adminCount === 1 ? "" : "s"}
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200/80 bg-zinc-50/70 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:border-[#27272A] dark:bg-[#09090B]/60 dark:text-zinc-400">
+              <tr className="border-b border-zinc-200/80 bg-zinc-50/70 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-zinc-500">
                 <th className="px-5 py-3">Member</th>
-                <th className="px-4 py-3">Presence</th>
-                <th className="px-4 py-3">Assigned Tasks</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Tasks</th>
                 <th className="px-4 py-3">Role</th>
-                <th className="px-5 py-3 text-right">Actions</th>
+                <th className="px-5 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-[#27272A]/80">
+            <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
               {members.map((member) => {
                 const isOnline = onlineUserSet.has(member.user.id);
                 const isOwner = member.user.id === activeWorkspace.ownerId;
@@ -445,9 +552,9 @@ export function AdminControlView() {
                 return (
                   <tr
                     key={member.id}
-                    className="transition-colors hover:bg-zinc-50/70 dark:hover:bg-zinc-900/35"
+                    className="group transition-colors hover:bg-zinc-50/70 dark:hover:bg-white/[0.02]"
                   >
-                    <td className="px-5 py-3">
+                    <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <Avatar
                           name={member.user.name}
@@ -457,51 +564,50 @@ export function AdminControlView() {
                         />
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                            <span className="font-medium text-zinc-900 dark:text-zinc-100">
                               {member.user.name}
                             </span>
                             {isOwner && (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/12 px-1 py-0.5 font-mono text-[9px] text-amber-600 dark:text-amber-300">
+                              <span className="inline-flex items-center gap-0.5 rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] text-amber-400">
                                 <Crown className="h-2.5 w-2.5" />
                                 Owner
                               </span>
                             )}
                             {isSelf && (
-                              <span className="rounded bg-zinc-200/80 px-1 py-0.5 font-mono text-[9px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                              <span className="rounded border border-zinc-200/80 bg-zinc-100 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
                                 You
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <p className="text-[11px] text-zinc-500">
                             {member.user.email}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       {isOnline ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] shadow-[0_0_6px_rgba(16,185,129,0.9)]" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-600 dark:text-emerald-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                           Online
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-2 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-[#27272A] dark:bg-zinc-900 dark:text-zinc-500">
-                          <span className="h-1.5 w-1.5 rounded-full bg-zinc-400 dark:bg-zinc-600" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-zinc-100 px-2.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-zinc-500" />
                           Offline
                         </span>
                       )}
                     </td>
 
-                    <td className="px-4 py-3 font-mono text-[11px] text-zinc-600 dark:text-zinc-300">
-                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                    <td className="px-4 py-3.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <span className="font-medium text-zinc-900 dark:text-zinc-200">
                         {counts.active}
                       </span>{" "}
-                      active{" "}
-                      <span className="text-zinc-400">({counts.total} total)</span>
+                      / {counts.total}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       {canChangeRole ? (
                         <div className="inline-flex items-center gap-1.5">
                           <select
@@ -515,16 +621,16 @@ export function AdminControlView() {
                                 e.target.value as WorkspaceRole
                               )
                             }
-                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[11px] font-medium text-zinc-800 transition-colors focus:border-[#6366F1] focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-zinc-200"
+                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[11px] font-medium text-zinc-800 transition-colors focus:border-indigo-400 focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-200"
                           >
                             {ROLE_OPTIONS.map((opt) => (
-                              <option key={opt} value={opt}>
+                              <option key={opt} value={opt} className="bg-[#08090E]">
                                 {opt}
                               </option>
                             ))}
                           </select>
                           {isUpdatingRole && (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#6366F1]" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
                           )}
                         </div>
                       ) : (
@@ -532,7 +638,7 @@ export function AdminControlView() {
                       )}
                     </td>
 
-                    <td className="px-5 py-3 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       {canRemove ? (
                         <button
                           type="button"
@@ -540,27 +646,30 @@ export function AdminControlView() {
                           onClick={() =>
                             void handleRemoveMember(member.id, member.user.name)
                           }
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50",
+                          title={
                             confirmRemoveId === member.id
-                              ? "border-rose-500 bg-rose-500 text-white hover:bg-rose-600"
-                              : "border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-300"
+                              ? "Click again to confirm removal"
+                              : `Remove ${member.user.name}`
+                          }
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-all disabled:opacity-40",
+                            confirmRemoveId === member.id
+                              ? "border-rose-500/50 bg-rose-500/20 text-rose-300"
+                              : "border-transparent text-zinc-500 opacity-50 hover:border-rose-500/25 hover:bg-rose-500/10 hover:text-rose-400 hover:opacity-100 group-hover:opacity-80"
                           )}
                         >
                           {isRemoving ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           )}
-                          <span>
-                            {confirmRemoveId === member.id
-                              ? "Confirm?"
-                              : "Remove"}
-                          </span>
+                          {confirmRemoveId === member.id && (
+                            <span>Confirm</span>
+                          )}
                         </button>
                       ) : (
-                        <span className="font-mono text-[10px] text-zinc-400">
-                          Protected
+                        <span className="font-mono text-[10px] text-zinc-600">
+                          —
                         </span>
                       )}
                     </td>
@@ -573,43 +682,61 @@ export function AdminControlView() {
       </div>
       </StaggerItem>
 
-      {/* Row 3: Security & Full Audit Trail */}
+      {/* Row 3: Audit Log */}
       <StaggerItem>
       <div className="linear-card overflow-hidden">
-        <div className="flex flex-col justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-[#27272A] sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 border-b border-zinc-200/80 px-5 py-3.5 dark:border-white/[0.06] sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#6366F1]" />
+            <Activity className="h-4 w-4 text-indigo-400" />
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Security &amp; Full Audit Trail
+              Audit Log
             </h3>
-            <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+            <span className="rounded-md border border-zinc-200/80 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
               {filteredLogs.length}
             </span>
+            {canManageActivities && activityLogs.length > 0 && (
+              <button
+                type="button"
+                disabled={isClearingAudit}
+                onClick={() => void handleClearAllActivities()}
+                className={cn(
+                  "ml-1 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all disabled:opacity-50",
+                  confirmClearAudit
+                    ? "border-rose-500/40 bg-rose-500/15 text-rose-400"
+                    : "border-transparent text-zinc-400 hover:border-rose-500/20 hover:bg-rose-500/10 hover:text-rose-400"
+                )}
+              >
+                {isClearingAudit && (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                )}
+                <span>{confirmClearAudit ? "Confirm Clear?" : "Clear All"}</span>
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
               <input
                 type="text"
                 value={auditSearch}
                 onChange={(e) => setAuditSearch(e.target.value)}
-                placeholder="Search actor or entity..."
-                className="linear-input w-48 py-1.5 pl-9 text-xs sm:w-56"
+                placeholder="Search..."
+                className="linear-input w-44 py-1.5 pl-9 text-xs sm:w-52"
               />
             </div>
 
             <div className="relative">
-              <Filter className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <Filter className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
               <select
                 value={auditActionFilter}
                 onChange={(e) => setAuditActionFilter(e.target.value)}
                 aria-label="Filter by action"
-                className="linear-input w-44 py-1.5 pl-8 text-xs"
+                className="linear-input w-40 py-1.5 pl-8 text-xs"
               >
-                <option value="ALL">All Actions</option>
+                <option value="ALL" className="bg-[#08090E]">All Actions</option>
                 {uniqueActions.map((action) => (
-                  <option key={action} value={action}>
+                  <option key={action} value={action} className="bg-[#08090E]">
                     {formatActionLabel(action)}
                   </option>
                 ))}
@@ -618,41 +745,59 @@ export function AdminControlView() {
           </div>
         </div>
 
-        <div className="max-h-96 overflow-y-auto divide-y divide-zinc-100 dark:divide-[#27272A]/80">
+        <div className="max-h-96 divide-y divide-zinc-100 overflow-y-auto dark:divide-white/[0.05]">
           {filteredLogs.length === 0 ? (
             <div className="p-6">
-              <EmptyStateGraphic
-                title="No matching audit entries"
-                subtitle="Adjust your search query or action filter to view workspace history."
-              />
+              <EmptyStateGraphic title="No matching events" compact />
             </div>
           ) : (
-            filteredLogs.map((log) => (
-              <div
-                key={log.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs hover:bg-zinc-50/70 dark:hover:bg-zinc-900/35"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar
-                    name={log.user.name}
-                    avatarUrl={log.user.avatarUrl}
-                    size="xs"
-                  />
-                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                    {log.user.name}
-                  </span>
-                  <span className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-[#27272A] dark:bg-zinc-900 dark:text-zinc-300">
-                    {formatActionLabel(log.action)}
-                  </span>
-                  <span className="truncate text-zinc-600 dark:text-zinc-400">
-                    {log.entityTitle}
-                  </span>
+            filteredLogs.map((log) => {
+              const isDeleting = deletingActivityIds.includes(log.id);
+              return (
+                <div
+                  key={log.id}
+                  className="group flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs transition-colors hover:bg-zinc-50/70 dark:hover:bg-white/[0.02]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar
+                      name={log.user.name}
+                      avatarUrl={log.user.avatarUrl}
+                      size="xs"
+                    />
+                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                      {log.user.name}
+                    </span>
+                    <span className="rounded-md border border-zinc-200/80 bg-zinc-100 px-2 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300">
+                      {formatActionLabel(log.action)}
+                    </span>
+                    <span className="truncate text-zinc-600 dark:text-zinc-400">
+                      {log.entityTitle}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="font-mono text-[10px] text-zinc-500">
+                      {formatRelativeTime(log.createdAt)}
+                    </span>
+                    {canManageActivities && (
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => void handleDeleteActivity(log.id)}
+                        title="Delete activity"
+                        aria-label="Delete activity"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 opacity-0 transition-all hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100 disabled:opacity-40"
+                      >
+                        {isDeleting ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <span className="shrink-0 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
-                  {formatRelativeTime(log.createdAt)}
-                </span>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

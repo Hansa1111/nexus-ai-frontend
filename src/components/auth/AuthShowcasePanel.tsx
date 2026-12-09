@@ -9,27 +9,19 @@ interface AuthShowcasePanelProps {
 
 export function AuthShowcasePanel({ mode }: AuthShowcasePanelProps) {
   return (
-    <div className="relative hidden flex-col justify-between overflow-hidden border-l border-white/[0.08] bg-[#030305] p-10 text-zinc-100 lg:flex xl:p-14">
-      {/* Ambient Purple / Blue Radial Studio Glow + Subtle Dot Grid */}
+    <div className="relative hidden flex-col items-center justify-center bg-transparent text-zinc-100 lg:flex">
+      {/* Subtle Ambient Indigo/Violet Glow Behind the Edge-Melted Cube */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_52%_at_50%_46%,rgba(139,92,246,0.24)_0%,rgba(99,102,241,0.14)_38%,rgba(59,130,246,0.06)_64%,transparent_88%)]"
+        className="pointer-events-none absolute left-1/2 top-[46%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-500/15 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 top-1/4 h-80 w-80 rounded-full bg-purple-600/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-16 bottom-1/4 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-dot-grid opacity-45"
+        className="pointer-events-none absolute left-1/2 top-[48%] h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500/15 blur-3xl"
       />
 
-      {/* Centerpiece: 3D Frosted Glass Cube inside react-parallax-tilt Frame */}
-      <div className="relative z-10 mx-auto my-auto flex w-full max-w-[460px] flex-col items-center justify-center py-6">
+      {/* Centerpiece: Edge-Melted Floating 3D Frosted Glass Cube */}
+      <div className="relative z-10 flex w-full max-w-[500px] flex-col items-center justify-center">
         {/* Breathing Float Animation */}
         <motion.div
           initial={{ opacity: 0, scale: 0.94 }}
@@ -41,32 +33,27 @@ export function AuthShowcasePanel({ mode }: AuthShowcasePanelProps) {
           }}
           className="relative w-full"
         >
-          {/* Ambient Purple/Blue Core Halo Behind Tilt Frame */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-6 -z-10 rounded-[36px] bg-[radial-gradient(circle_at_50%_50%,rgba(168,85,247,0.34)_0%,rgba(99,102,241,0.24)_45%,transparent_75%)] blur-2xl"
-          />
-
           <Tilt
             tiltMaxAngleX={10}
             tiltMaxAngleY={10}
             perspective={1000}
-            glareEnable
-            glareMaxOpacity={0.06}
-            glareColor="#FFFFFF"
-            glarePosition="all"
-            glareBorderRadius="28px"
+            glareEnable={false}
             transitionSpeed={1400}
-            className="rounded-[28px]"
+            className="w-full"
           >
-            <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-black p-2 shadow-[0_32px_90px_-20px_rgba(99,102,241,0.35)]">
-              <div className="relative overflow-hidden rounded-[22px] bg-black">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/image/auth-showcase.jpg"
-                  alt="NexusAI 3D frosted glass core sculpture"
-                  className="block aspect-square w-full select-none object-cover"
-                />
+            <div className="relative w-full overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/image/auth-showcase.jpg"
+                alt="NexusAI 3D frosted glass core sculpture"
+                style={{
+                  maskImage:
+                    "radial-gradient(circle at 50% 50%, black 42%, transparent 74%)",
+                  WebkitMaskImage:
+                    "radial-gradient(circle at 50% 50%, black 42%, transparent 74%)",
+                }}
+                className="block aspect-square w-full select-none object-cover mix-blend-lighten"
+              />
 
                 {/* Multi-Axis 3D Gyroscope Orbital Rings & Spinning Core Around the Central Purple Sphere */}
                 <div
@@ -417,20 +404,19 @@ export function AuthShowcasePanel({ mode }: AuthShowcasePanelProps) {
                     </svg>
                   </motion.div>
                 </div>
-              </div>
             </div>
           </Tilt>
         </motion.div>
       </div>
 
       {/* Bottom Executive Caption */}
-      <div className="relative z-10 border-t border-white/[0.08] pt-6">
-        <p className="text-sm font-medium text-zinc-100">
+      <div className="relative z-10 mt-2 text-center">
+        <p className="text-sm font-medium text-zinc-200">
           {mode === "login"
             ? "Pick up right where your sprint left off."
             : "Spin up an AI-native workspace in seconds."}
         </p>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-zinc-500">
           Intelligent workspaces synced in real time.
         </p>
       </div>
