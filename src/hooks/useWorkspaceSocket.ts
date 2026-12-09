@@ -8,7 +8,7 @@ import {
   leaveWorkspaceRoom,
   SOCKET_EVENTS,
 } from "@/lib/socket";
-import { useAuthStore } from "@/store/useAuthStore";
+import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import type {
   ActivityLog,
@@ -21,7 +21,8 @@ import type {
 
 export function useWorkspaceSocket(): { isConnected: boolean } {
   const token = useAuthStore((state) => state.token);
-  const isHydrated = useAuthStore((state) => state.isHydrated);
+  const user = useAuthStore((state) => state.user);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspace?.id ?? null
   );
@@ -30,9 +31,14 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
   const joinedWorkspaceRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!isHydrated || !token) return;
+    const storedToken = getStoredAuthToken();
+    if (!storedToken || !token || !user || !isAuthenticated) {
+      disconnectSocket();
+      setIsConnected(false);
+      return;
+    }
 
-    const socket = connectSocket(token);
+    const socket = connectSocket(storedToken);
 
     const onConnect = () => {
       setIsConnected(true);
@@ -179,7 +185,7 @@ export function useWorkspaceSocket(): { isConnected: boolean } {
       disconnectSocket();
       setIsConnected(false);
     };
-  }, [isHydrated, token]);
+  }, [token, user, isAuthenticated]);
 
   useEffect(() => {
     const prevWsId = joinedWorkspaceRef.current;

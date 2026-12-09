@@ -26,7 +26,7 @@ const OBSIDIAN_INPUT_CLASS =
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, token, isLoading } = useAuthStore();
+  const { register, user, token, isAuthenticated, isLoading } = useAuthStore();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -36,10 +36,14 @@ export default function RegisterPage() {
   const [shakeCount, setShakeCount] = useState(0);
 
   useEffect(() => {
-    if (token && hasStoredAuthToken()) {
+    router.prefetch("/dashboard");
+  }, [router]);
+
+  useEffect(() => {
+    if (token && user && isAuthenticated && hasStoredAuthToken()) {
       router.replace("/dashboard");
     }
-  }, [token, router]);
+  }, [token, user, isAuthenticated, router]);
 
   const triggerError = (msg: string) => {
     setFormError(msg);
@@ -75,8 +79,8 @@ export default function RegisterPage() {
         email: trimmedEmail,
         password,
       });
+      router.replace("/dashboard");
       toast.success("Account created! Welcome to NexusAI.");
-      router.push("/dashboard");
     } catch (err) {
       const message =
         err instanceof Error

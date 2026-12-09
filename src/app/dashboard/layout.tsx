@@ -2,17 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
 import { InviteMemberModal } from "@/components/modals/InviteMemberModal";
 import { useWorkspaceSocket } from "@/hooks/useWorkspaceSocket";
-import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
+import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
-// Prevent React StrictMode double-mount from firing duplicate bootstrap requests
+// Prevent React StrictMode double-mount from firing duplicate workspace bootstrap requests
 let lastBootstrappedToken: string | null = null;
 let lastBootstrappedAt = 0;
 const BOOTSTRAP_DEDUPE_WINDOW_MS = 2_000;
@@ -24,55 +23,96 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const {
+    user,
     token,
     isAuthenticated,
-    isHydrated,
-    setHydrated,
-    setLoading,
+    clearAuthState,
     fetchMe,
   } = useAuthStore();
   const { hydrateFromCache, fetchWorkspaces } = useWorkspaceStore();
 
-  const { isConnected: socketConnected } = useWorkspaceSocket();
-
+  const [hasMounted, setHasMounted] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
 
-  // Guarantee hydration completes on client mount & warm /login route for instant sign-out
+  // Strict client-side session check: MUST have non-empty sessionStorage token AND verified user in memory
+  const storedToken = hasMounted ? getStoredAuthToken() : null;
+  const canRenderDashboard = Boolean(
+    hasMounted && storedToken && token && user && isAuthenticated
+  );
+
+  // Only connect Socket.io when strictly authenticated with verified user
+  const { isConnected: socketConnected } = useWorkspaceSocket();
+
+  // Warm /login route for instant sign-out & handle browser back/bfcache navigation
   useEffect(() => {
-    if (!isHydrated) {
-      setHydrated(true);
-    }
+    setHasMounted(true);
     router.prefetch("/login");
-  }, [isHydrated, setHydrated, router]);
 
-  // Protect /dashboard routes — never hang if unauthenticated or token is missing
+    const enforceStoredToken = () => {
+      if (!getStoredAuthToken()) {
+        lastBootstrappedToken = null;
+        clearAuthState();
+        router.replace("/login");
+      }
+    };
+
+    window.addEventListener("pageshow", enforceStoredToken);
+    return () => {
+      window.removeEventListener("pageshow", enforceStoredToken);
+    };
+  }, [router, clearAuthState]);
+
+  // Strict auth verification on mount:
+  // 1) Missing token in sessionStorage -> clear auth state, redirect to /login immediately
+  // 2) Token exists + user already in memory (post-login) -> verify /api/auth/me in background, kick out if 401/403/fails
+  // 3) Token exists + user null in memory (hard reload) -> wait for /api/auth/me before rendering dashboard
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!hasMounted) return;
 
-    const hasSession = Boolean(token) && isAuthenticated && hasStoredAuthToken();
-    if (!hasSession) {
+    const sessionToken = getStoredAuthToken();
+    if (!sessionToken) {
       lastBootstrappedToken = null;
-      setLoading(false);
+      clearAuthState();
       router.replace("/login");
-
-      const fallbackTimer = window.setTimeout(() => {
-        if (window.location.pathname.startsWith("/dashboard")) {
-          window.location.replace("/login");
-        }
-      }, 250);
-
-      return () => window.clearTimeout(fallbackTimer);
+      return;
     }
-    return undefined;
-  }, [isHydrated, token, isAuthenticated, setLoading, router]);
 
-  // Instant 0ms cache hydration + parallel background revalidation (deduplicated across StrictMode)
+    let cancelled = false;
+
+    const verifySession = async () => {
+      const verifiedUser = await fetchMe();
+      if (cancelled) return;
+
+      if (!verifiedUser || !getStoredAuthToken()) {
+        lastBootstrappedToken = null;
+        clearAuthState();
+        router.replace("/login");
+      }
+    };
+
+    void verifySession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasMounted, clearAuthState, fetchMe, router]);
+
+  // Redirect immediately whenever auth state is cleared (e.g., 401 interceptor or Sign Out)
   useEffect(() => {
-    if (!isHydrated || !token || !isAuthenticated) return;
+    if (!hasMounted) return;
+    if (!getStoredAuthToken()) {
+      lastBootstrappedToken = null;
+      router.replace("/login");
+    }
+  }, [hasMounted, token, isAuthenticated, router]);
 
-    const hasCachedBoard = hydrateFromCache();
+  // Once user & token are valid, hydrate user-scoped workspace cache and fetch fresh workspaces
+  useEffect(() => {
+    if (!canRenderDashboard || !token || !user) return;
+
+    const hasCachedBoard = hydrateFromCache(user.id);
 
     const now = Date.now();
     if (
@@ -85,64 +125,22 @@ export default function DashboardLayout({
     lastBootstrappedAt = now;
 
     let cancelled = false;
-    const bootstrap = async () => {
-      const [, workspacesResult] = await Promise.allSettled([
-        fetchMe(),
-        fetchWorkspaces({ silent: hasCachedBoard }),
-      ]);
-
-      if (
-        !cancelled &&
-        workspacesResult.status === "rejected" &&
-        !hasCachedBoard
-      ) {
+    void fetchWorkspaces({ silent: hasCachedBoard }).catch((err) => {
+      if (!cancelled && !hasCachedBoard) {
         toast.error(
-          workspacesResult.reason instanceof Error
-            ? workspacesResult.reason.message
-            : "Failed to load workspaces"
+          err instanceof Error ? err.message : "Failed to load workspaces"
         );
       }
-    };
+    });
 
-    void bootstrap();
     return () => {
       cancelled = true;
     };
-  }, [
-    isHydrated,
-    token,
-    isAuthenticated,
-    hydrateFromCache,
-    fetchMe,
-    fetchWorkspaces,
-  ]);
+  }, [canRenderDashboard, token, user, hydrateFromCache, fetchWorkspaces]);
 
-  if (!isHydrated) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#FAFAFA] dark:bg-[#09090B]">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#6366F1]/15 ring-1 ring-[#6366F1]/40 shadow-glow">
-          <Sparkles className="h-5 w-5 text-[#6366F1]" />
-        </div>
-        <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#6366F1]" />
-          <span>Loading session...</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (!token || !isAuthenticated) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#FAFAFA] dark:bg-[#09090B]">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#6366F1]/15 ring-1 ring-[#6366F1]/40 shadow-glow">
-          <Sparkles className="h-5 w-5 text-[#6366F1]" />
-        </div>
-        <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#6366F1]" />
-          <span>Redirecting to sign in...</span>
-        </div>
-      </div>
-    );
+  // NEVER render Sidebar, Header, or Dashboard views without a valid token and verified user
+  if (!canRenderDashboard) {
+    return null;
   }
 
   return (

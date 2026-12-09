@@ -125,8 +125,8 @@ export function Sidebar({
 
   const handleLogout = () => {
     logout();
-    toast.success("Signed out of NexusAI");
     router.replace("/login");
+    toast.success("Signed out of NexusAI");
   };
 
   return (

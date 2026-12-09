@@ -4,7 +4,7 @@ import { MouseEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
 import { ArrowRight, Play, Sparkles } from "lucide-react";
-import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
+import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import { InteractiveHeroPreview } from "./InteractiveHeroPreview";
 
 const HEADLINE_WORDS_TOP = ["Turn", "Messy", "Meetings", "Into"];
@@ -24,11 +24,17 @@ export function HeroSection({
   const spotlightBackground = useMotionTemplate`radial-gradient(640px circle at ${mouseX}px ${mouseY}px, rgba(99, 102, 241, 0.15), transparent 72%)`;
 
   useEffect(() => {
-    const stored =
-      typeof window !== "undefined"
-        ? Boolean(window.sessionStorage.getItem("token"))
-        : false;
-    setHasSession(Boolean(token || stored || hasStoredAuthToken()));
+    const syncSessionState = () => {
+      setHasSession(Boolean(getStoredAuthToken()));
+    };
+
+    syncSessionState();
+    window.addEventListener("pageshow", syncSessionState);
+    window.addEventListener("focus", syncSessionState);
+    return () => {
+      window.removeEventListener("pageshow", syncSessionState);
+      window.removeEventListener("focus", syncSessionState);
+    };
   }, [token]);
 
   const handleMouseMove = (event: MouseEvent<HTMLElement>) => {

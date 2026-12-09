@@ -31,6 +31,7 @@ interface AuthState {
   setHydrated: (hydrated: boolean) => void;
   setLoading: (loading: boolean) => void;
   completeHydration: (hasToken: boolean) => void;
+  clearAuthState: () => void;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (credentials: RegisterCredentials) => Promise<void>;
   fetchMe: () => Promise<User | null>;
@@ -40,13 +41,34 @@ interface AuthState {
 
 const AUTH_STORAGE_KEY = "nexusai-auth";
 
-const writeSessionToken = (token: string | null): void => {
+export const getStoredAuthToken = (): string | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem("token");
+    const trimmed = raw?.trim() ?? "";
+    return trimmed.length > 0 ? trimmed : null;
+  } catch {
+    return null;
+  }
+};
+
+export const hasStoredAuthToken = (): boolean => Boolean(getStoredAuthToken());
+
+const writeSessionAuth = (token: string | null, user?: User | null): void => {
   if (typeof window === "undefined") return;
   try {
     if (token) {
       window.sessionStorage.setItem("token", token);
     } else {
       window.sessionStorage.removeItem("token");
+    }
+
+    if (user !== undefined) {
+      if (user) {
+        window.sessionStorage.setItem("user", JSON.stringify(user));
+      } else {
+        window.sessionStorage.removeItem("user");
+      }
     }
   } catch {
     // Ignore storage access errors in private mode
@@ -57,27 +79,16 @@ const clearSessionAuthStorage = (): void => {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem("token");
+    window.sessionStorage.removeItem("user");
     window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
-    // Clean up legacy unscoped localStorage keys if present
+    // Clean up any legacy unscoped localStorage keys
     window.localStorage.removeItem("token");
+    window.localStorage.removeItem("user");
     window.localStorage.removeItem(AUTH_STORAGE_KEY);
     window.localStorage.removeItem("nexus_active_workspace_id");
     window.localStorage.removeItem("nexus_workspace_cache_v1");
   } catch {
     // Ignore storage access errors in private mode
-  }
-};
-
-export const hasStoredAuthToken = (): boolean => {
-  if (typeof window === "undefined") return false;
-  try {
-    if (window.sessionStorage.getItem("token")) return true;
-    const raw = window.sessionStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as { state?: { token?: string | null } };
-    return Boolean(parsed?.state?.token);
-  } catch {
-    return false;
   }
 };
 
@@ -97,12 +108,48 @@ export const useAuthStore = create<AuthState>()(
 
       setLoading: (loading) => set({ isLoading: loading }),
 
-      completeHydration: (hasToken) =>
+      completeHydration: () => {
+        // Strict source of truth: token MUST exist in sessionStorage.getItem('token')
+        const storedToken = getStoredAuthToken();
+        if (!storedToken) {
+          clearSessionAuthStorage();
+          set({
+            user: null,
+            token: null,
+            isAuthenticated: false,
+            isHydrated: true,
+            isLoading: false,
+          });
+          return;
+        }
+
+        const currentUser = get().user;
         set({
-          isAuthenticated: hasToken,
+          token: storedToken,
+          // On hard reload, `user` is null in memory so `isAuthenticated` stays false until /api/auth/me verifies
+          isAuthenticated: Boolean(currentUser),
           isHydrated: true,
           isLoading: false,
-        }),
+        });
+      },
+
+      clearAuthState: () => {
+        const previousUserId = get().user?.id ?? null;
+        inFlightFetchMe = null;
+        disconnectSocket();
+        clearSessionAuthStorage();
+        useWorkspaceStore.getState().reset(previousUserId, {
+          clearPersistedCache: false,
+        });
+        set({
+          user: null,
+          token: null,
+          isAuthenticated: false,
+          isHydrated: true,
+          isLoading: false,
+          error: null,
+        });
+      },
 
       clearError: () => set({ error: null }),
 
@@ -121,15 +168,25 @@ export const useAuthStore = create<AuthState>()(
           useWorkspaceStore.getState().reset(prevUserId, {
             clearPersistedCache: false,
           });
-          writeSessionToken(token);
+          writeSessionAuth(token, user);
 
           set({
             token,
             user,
             isAuthenticated: true,
+            isHydrated: true,
             isLoading: false,
             error: null,
           });
+
+          // Pre-hydrate cached workspace data & kick off workspace fetch in background
+          const hasCachedWorkspace = useWorkspaceStore
+            .getState()
+            .hydrateFromCache(user.id);
+          void useWorkspaceStore
+            .getState()
+            .fetchWorkspaces({ silent: hasCachedWorkspace })
+            .catch(() => {});
           connectSocket(token);
         } catch (err) {
           const message = getApiErrorMessage(err, "Invalid email or password");
@@ -152,15 +209,24 @@ export const useAuthStore = create<AuthState>()(
           useWorkspaceStore.getState().reset(prevUserId, {
             clearPersistedCache: false,
           });
-          writeSessionToken(token);
+          writeSessionAuth(token, user);
 
           set({
             token,
             user,
             isAuthenticated: true,
+            isHydrated: true,
             isLoading: false,
             error: null,
           });
+
+          const hasCachedWorkspace = useWorkspaceStore
+            .getState()
+            .hydrateFromCache(user.id);
+          void useWorkspaceStore
+            .getState()
+            .fetchWorkspaces({ silent: hasCachedWorkspace })
+            .catch(() => {});
           connectSocket(token);
         } catch (err) {
           const message = getApiErrorMessage(
@@ -173,62 +239,70 @@ export const useAuthStore = create<AuthState>()(
       },
 
       fetchMe: async () => {
-        const token = get().token;
-        if (!token) {
-          set({ isAuthenticated: false, isLoading: false });
+        const storedToken = getStoredAuthToken();
+        if (!storedToken) {
+          get().clearAuthState();
           return null;
+        }
+
+        // Keep Zustand token synchronized with sessionStorage
+        if (get().token !== storedToken) {
+          set({ token: storedToken });
         }
 
         if (inFlightFetchMe) {
           return inFlightFetchMe;
         }
 
-        const hasCachedUser = Boolean(get().user);
-        if (!hasCachedUser) {
+        const hasInMemoryUser = Boolean(get().user);
+        if (!hasInMemoryUser) {
           set({ isLoading: true, error: null });
         }
 
         const request = (async (): Promise<User | null> => {
           try {
             const response = await api.get<ApiSuccessResponse<{ user: User }>>(
-              "/auth/me"
+              "/auth/me",
+              {
+                headers: { Authorization: `Bearer ${storedToken}` },
+              }
             );
             const { user } = response.data.data;
+
+            // Abort if user signed out while request was in flight
+            if (getStoredAuthToken() !== storedToken) {
+              return null;
+            }
+
+            writeSessionAuth(storedToken, user);
             set({
+              token: storedToken,
               user,
               isAuthenticated: true,
+              isHydrated: true,
               isLoading: false,
               error: null,
             });
             return user;
           } catch (err) {
             const message = getApiErrorMessage(err, "Session expired");
-            const isUnauthorized =
-              typeof err === "object" &&
-              err !== null &&
-              "response" in err &&
-              (err as { response?: { status?: number } }).response?.status ===
-                401;
+            const prevUserId = get().user?.id ?? null;
 
-            if (isUnauthorized || !hasCachedUser) {
-              const prevUserId = get().user?.id ?? null;
-              clearSessionAuthStorage();
-              disconnectSocket();
-              useWorkspaceStore.getState().reset(prevUserId, {
-                clearPersistedCache: true,
-              });
-              set({
-                user: null,
-                token: null,
-                isAuthenticated: false,
-                isLoading: false,
-                error: message,
-              });
-              return null;
-            }
-
-            set({ isLoading: false });
-            return get().user;
+            // Strict fail-closed: any 401/403 or verification failure clears sessionStorage and auth state
+            clearSessionAuthStorage();
+            disconnectSocket();
+            useWorkspaceStore.getState().reset(prevUserId, {
+              clearPersistedCache: true,
+            });
+            set({
+              user: null,
+              token: null,
+              isAuthenticated: false,
+              isHydrated: true,
+              isLoading: false,
+              error: message,
+            });
+            return null;
           } finally {
             inFlightFetchMe = null;
           }
@@ -239,7 +313,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
-        const previousToken = get().token;
+        const previousToken = get().token ?? getStoredAuthToken();
         const previousUserId = get().user?.id ?? null;
         inFlightFetchMe = null;
 
@@ -272,23 +346,21 @@ export const useAuthStore = create<AuthState>()(
     {
       name: AUTH_STORAGE_KEY,
       storage: createJSONStorage(() => sessionStorage),
+      // Persist ONLY token so hard reloads always require GET /api/auth/me before setting `user` & `isAuthenticated`
       partialize: (state) => ({
-        user: state.user,
         token: state.token,
-        isAuthenticated: state.isAuthenticated,
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
-        const hasToken = Boolean(state.token);
-        writeSessionToken(state.token ?? null);
-        state.completeHydration(hasToken);
+        const storedToken = getStoredAuthToken();
+        state.completeHydration(Boolean(storedToken));
       },
     }
   )
 );
 
 registerApiAuthHandlers({
-  getToken: () => useAuthStore.getState().token,
+  getToken: () => getStoredAuthToken() ?? useAuthStore.getState().token,
   onUnauthorized: () => {
     useAuthStore.getState().logout();
   },

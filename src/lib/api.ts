@@ -4,8 +4,6 @@ import type { ApiErrorResponse } from "@/types";
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
-const AUTH_STORAGE_KEY = "nexusai-auth";
-
 type TokenGetter = () => string | null;
 type UnauthorizedHandler = () => void;
 
@@ -23,13 +21,8 @@ export const registerApiAuthHandlers = (handlers: {
 const readSessionToken = (): string | null => {
   if (typeof window === "undefined") return null;
   try {
-    const directToken = window.sessionStorage.getItem("token");
-    if (directToken) return directToken;
-
-    const raw = window.sessionStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { state?: { token?: string | null } };
-    return parsed?.state?.token ?? null;
+    const directToken = window.sessionStorage.getItem("token")?.trim() ?? "";
+    return directToken.length > 0 ? directToken : null;
   } catch {
     return null;
   }
@@ -62,7 +55,10 @@ api.interceptors.response.use(
       requestUrl.includes("/auth/register") ||
       requestUrl.includes("/auth/logout");
 
-    if (status === 401 && !isAuthEndpoint) {
+    if (
+      (status === 401 || (status === 403 && requestUrl.includes("/auth/me"))) &&
+      !isAuthEndpoint
+    ) {
       unauthorizedHandler?.();
       if (
         typeof window !== "undefined" &&

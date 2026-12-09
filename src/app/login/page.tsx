@@ -25,7 +25,7 @@ const OBSIDIAN_INPUT_CLASS =
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, token, isLoading } = useAuthStore();
+  const { login, user, token, isAuthenticated, isLoading } = useAuthStore();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,10 +34,14 @@ export default function LoginPage() {
   const [shakeCount, setShakeCount] = useState(0);
 
   useEffect(() => {
-    if (token && hasStoredAuthToken()) {
+    router.prefetch("/dashboard");
+  }, [router]);
+
+  useEffect(() => {
+    if (token && user && isAuthenticated && hasStoredAuthToken()) {
       router.replace("/dashboard");
     }
-  }, [token, router]);
+  }, [token, user, isAuthenticated, router]);
 
   const triggerError = (msg: string) => {
     setFormError(msg);
@@ -62,8 +66,8 @@ export default function LoginPage() {
 
     try {
       await login({ email: trimmedEmail, password });
+      router.replace("/dashboard");
       toast.success("Welcome back to NexusAI");
-      router.push("/dashboard");
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Unable to sign in right now";

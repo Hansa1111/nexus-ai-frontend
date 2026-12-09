@@ -4,18 +4,24 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
+import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 
 export function LandingFooterCta() {
   const token = useAuthStore((state) => state.token);
   const [hasSession, setHasSession] = useState(false);
 
   useEffect(() => {
-    const stored =
-      typeof window !== "undefined"
-        ? Boolean(window.sessionStorage.getItem("token"))
-        : false;
-    setHasSession(Boolean(token || stored || hasStoredAuthToken()));
+    const syncSessionState = () => {
+      setHasSession(Boolean(getStoredAuthToken()));
+    };
+
+    syncSessionState();
+    window.addEventListener("pageshow", syncSessionState);
+    window.addEventListener("focus", syncSessionState);
+    return () => {
+      window.removeEventListener("pageshow", syncSessionState);
+      window.removeEventListener("focus", syncSessionState);
+    };
   }, [token]);
 
   return (

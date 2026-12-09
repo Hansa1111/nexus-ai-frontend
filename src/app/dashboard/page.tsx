@@ -11,7 +11,7 @@ import { ManagerSprintView } from "@/components/dashboards/ManagerSprintView";
 import { MemberFocusView } from "@/components/dashboards/MemberFocusView";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { CreateWorkspaceModal } from "@/components/modals/CreateWorkspaceModal";
-import { hasStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
+import { getStoredAuthToken, useAuthStore } from "@/store/useAuthStore";
 import {
   getDefaultTabForRole,
   isTabAllowedForRole,
@@ -92,7 +92,8 @@ function DashboardBoardSkeleton() {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { token, isAuthenticated, isHydrated, setLoading } = useAuthStore();
+  const { user, token, isAuthenticated, clearAuthState, fetchMe } =
+    useAuthStore();
   const {
     workspaces,
     activeWorkspace,
@@ -102,20 +103,43 @@ export default function DashboardPage() {
     hydrateFromCache,
   } = useWorkspaceStore();
 
+  const [hasMounted, setHasMounted] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
-  // Guard against missing token / unauthenticated state at page level too
+  // Strict page-level route protection on mount
   useEffect(() => {
-    if (!isHydrated) return;
-    if (!token || !isAuthenticated || !hasStoredAuthToken()) {
-      setLoading(false);
+    setHasMounted(true);
+
+    const sessionToken = getStoredAuthToken();
+    if (!sessionToken) {
+      clearAuthState();
       router.replace("/login");
       return;
     }
-    hydrateFromCache();
-  }, [isHydrated, token, isAuthenticated, setLoading, router, hydrateFromCache]);
 
-  if (!isHydrated || !token || !isAuthenticated) {
+    let cancelled = false;
+    void fetchMe().then((verifiedUser) => {
+      if (cancelled) return;
+      if (!verifiedUser || !getStoredAuthToken()) {
+        clearAuthState();
+        router.replace("/login");
+        return;
+      }
+      hydrateFromCache(verifiedUser.id);
+    });
+
+    if (user?.id) {
+      hydrateFromCache(user.id);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clearAuthState, fetchMe, hydrateFromCache, router, user?.id]);
+
+  // Never render dashboard content without a valid sessionStorage token and verified user
+  const sessionToken = hasMounted ? getStoredAuthToken() : null;
+  if (!hasMounted || !sessionToken || !token || !user || !isAuthenticated) {
     return null;
   }
 

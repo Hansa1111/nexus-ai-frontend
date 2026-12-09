@@ -118,7 +118,7 @@ interface WorkspaceState {
   isLoadingBoard: boolean;
   inFlightTaskIds: string[];
 
-  hydrateFromCache: () => boolean;
+  hydrateFromCache: (explicitUserId?: string | null) => boolean;
   setActiveTab: (tab: DashboardTab) => void;
   setAiCoPilotSubTab: (subTab: AiCoPilotSubTab) => void;
   openAiCoPilot: (subTab: AiCoPilotSubTab) => void;
@@ -337,6 +337,12 @@ const AUTH_SESSION_STORAGE_KEY = "nexusai-auth";
 const getCurrentSessionUserId = (): string | null => {
   if (typeof window === "undefined") return null;
   try {
+    const rawUser = window.sessionStorage.getItem("user");
+    if (rawUser) {
+      const parsedUser = JSON.parse(rawUser) as { id?: string } | null;
+      if (parsedUser?.id) return parsedUser.id;
+    }
+
     const raw = window.sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
@@ -471,8 +477,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   isLoadingBoard: false,
   inFlightTaskIds: [],
 
-  hydrateFromCache: () => {
-    const currentUserId = getCurrentSessionUserId();
+  hydrateFromCache: (explicitUserId) => {
+    const currentUserId = explicitUserId ?? getCurrentSessionUserId();
     if (!currentUserId) {
       return false;
     }

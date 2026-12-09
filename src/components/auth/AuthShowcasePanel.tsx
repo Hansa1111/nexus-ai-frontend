@@ -3,7 +3,6 @@
 import { motion } from "framer-motion";
 import Tilt from "react-parallax-tilt";
 import { ShieldCheck, Sparkles, Wifi } from "lucide-react";
-import { SPRING_TRANSITION } from "@/components/ui/MotionPrimitives";
 
 interface AuthShowcasePanelProps {
   mode: "login" | "register";
@@ -29,29 +28,6 @@ export function AuthShowcasePanel({ mode }: AuthShowcasePanelProps) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-dot-grid opacity-45"
       />
-
-      {/* Top Status Bar */}
-      <div className="relative z-10 flex items-center justify-between gap-3">
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={SPRING_TRANSITION}
-          className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-zinc-900/65 px-3.5 py-1.5 font-mono text-[11px] text-indigo-200 shadow-[0_0_24px_-8px_rgba(99,102,241,0.75)] backdrop-blur-2xl"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-[#818CF8]" />
-          <span>✨ Gemini 3.8 Flash Ready</span>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...SPRING_TRANSITION, delay: 0.08 }}
-          className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 font-mono text-[10px] font-medium text-emerald-300 shadow-[0_0_20px_-6px_rgba(16,185,129,0.65)] backdrop-blur-2xl"
-        >
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.95)]" />
-          <span>🟢 Real-Time Socket Sync</span>
-        </motion.div>
-      </div>
 
       {/* Centerpiece: 3D Frosted Glass Cube inside react-parallax-tilt Frame */}
       <div className="relative z-10 mx-auto my-auto flex w-full max-w-[460px] flex-col items-center justify-center py-6">
@@ -109,7 +85,7 @@ export function AuthShowcasePanel({ mode }: AuthShowcasePanelProps) {
               repeat: Infinity,
               ease: "easeInOut",
             }}
-            className="pointer-events-none absolute -left-5 top-8 hidden items-center gap-2 rounded-2xl border border-white/15 bg-zinc-900/75 px-3.5 py-2 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.8)] backdrop-blur-2xl xl:flex"
+            className="pointer-events-none absolute -left-4 top-8 flex items-center gap-2 rounded-2xl border border-white/15 bg-zinc-900/75 px-3.5 py-2 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
           >
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/20 ring-1 ring-violet-400/40">
               <Sparkles className="h-3.5 w-3.5 text-violet-300" />
@@ -132,7 +108,7 @@ export function AuthShowcasePanel({ mode }: AuthShowcasePanelProps) {
               repeat: Infinity,
               ease: "easeInOut",
             }}
-            className="pointer-events-none absolute -right-4 bottom-8 hidden items-center gap-2 rounded-2xl border border-emerald-500/30 bg-zinc-900/80 px-3.5 py-2 shadow-[0_12px_36px_-8px_rgba(16,185,129,0.35)] backdrop-blur-2xl xl:flex"
+            className="pointer-events-none absolute -right-4 bottom-8 flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-zinc-900/80 px-3.5 py-2 shadow-[0_12px_36px_-8px_rgba(16,185,129,0.35)] backdrop-blur-2xl"
           >
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 ring-1 ring-emerald-400/40">
               <Wifi className="h-3.5 w-3.5 text-emerald-300" />
